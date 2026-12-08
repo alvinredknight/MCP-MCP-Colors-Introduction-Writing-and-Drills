@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>颜色 (Yánsè) — Interactive Mandarin Chinese Colors Studio</title>
+  <!-- Tailwind CSS for responsive layout & clean modern UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter for sleek UI + Noto Serif SC for authentic Chinese strokes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-gradient-start: #0f172a;
+      --bg-gradient-end: #1e293b;
+      --accent-primary: #ef4444;
+      --accent-secondary: #f59e0b;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --card-border: rgba(255, 255, 255, 0.45);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      transition: background 0.6s ease;
+    }
+
+    .chinese-font {
+      font-family: 'KaiTi', 'STKaiti', 'Noto Serif SC', 'PingFang SC', serif;
+    }
+
+    /* Fullscreen hardware-accelerated theme canvas */
+    #theme-bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 10;
+    }
+
+    .glass-panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Prevent touch scrolling on interactive drawing/painting canvases */
+    .drawing-surface {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: crosshair;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { transform: scale(1.02); box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+    .master-glow {
+      animation: pulseGlow 2.4s infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- Animated Theme Background Canvas -->
+  <canvas id="theme-bg-canvas"></canvas>
+
+  <!-- Floating Toast Notification (Replaces alert() completely) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Main Application Wrapper -->
+  <div class="app-shell max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+
+    <!-- TOP NAVIGATION & LANDING PAGE LINK BAR -->
+    <header class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="btn-landing-back" type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition text-xs sm:text-sm font-semibold shadow-sm"
+          title="Return to Course Landing Page">
+          <span>←</span>
+          <span>Back to Landing Page</span>
+        </button>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold tracking-wide uppercase bg-red-100 text-red-700 border border-red-200">
+              Mandarin Chinese • 颜色 (Yánsè)
+            </span>
+            <span id="db-attempt-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+              Completed Sessions: 0
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
+            Interactive Chinese Colors Studio &amp; Lab
+          </h1>
+        </div>
+      </div>
+
+      <!-- Theme Selector & Audio / Input Controls -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2 bg-slate-100/90 px-3 py-2 rounded-xl border border-slate-200">
+          <label for="theme-select" class="text-xs font-bold text-slate-700 whitespace-nowrap">🎨 Theme:</label>
+          <select id="theme-select" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer">
+            <option value="santa">🎅 Santa Claus with Rudolf</option>
+            <option value="snowman">⛄ Snowman Theme</option>
+            <option value="aurora">🌌 Christmas Chimney &amp; Northern Aurora</option>
+            <option value="rainy">🌧️ Rainy Season</option>
+            <option value="typhoon">🌀 Typhoon Weather</option>
+            <option value="dry">☀️ Dry Season</option>
+            <option value="morning">🌅 Wonderful Morning Sun</option>
+          </select>
+        </div>
+
+        <button id="btn-audio-toggle" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition text-xs sm:text-sm font-bold shadow-sm"
+          title="Toggle Speaker / Chinese Voice-Over & Sound Effects">
+          <span id="audio-icon">🔊</span>
+          <span id="audio-label">Speaker On</span>
+        </button>
+
+        <button id="btn-keyboard-help" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300 active:scale-95 transition text-xs sm:text-sm font-bold"
+          title="View Keyboard, Pen, Touch & Mouse Controls">
+          <span>⌨️</span>
+          <span class="hidden sm:inline">Inputs</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- STUDENT PROFILE, SELFIE CAPTURE & SAVE/LOAD BAR -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+      <!-- Student Details (7 cols) -->
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="student-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+            Student Name <span class="text-red-500">*</span>
+          </label>
+          <input id="student-name" type="text" placeholder="Enter your full name..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-semibold text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition" />
+        </div>
+
+        <div>
+          <label for="proficiency-level" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+            Proficiency Level
+          </label>
+          <select id="proficiency-level"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-semibold text-sm focus:ring-2 focus:ring-red-500 outline-none cursor-pointer">
+            <option value="Novice-Low">Novice-Low</option>
+            <option value="Novice-Mid">Novice-Mid</option>
+            <option value="Novice-High">Novice-High</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="grade-level" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+            Grade Level
+          </label>
+          <select id="grade-level"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 font-semibold text-sm focus:ring-2 focus:ring-red-500 outline-none cursor-pointer">
+            <option value="Grade 6">Grade 6</option>
+            <option value="Grade 7">Grade 7</option>
+            <option value="Grade 8">Grade 8</option>
+            <option value="Grade 9">Grade 9</option>
+            <option value="Grade 10">Grade 10</option>
+            <option value="Grade 11">Grade 11</option>
+            <option value="Grade 12">Grade 12</option>
+          </select>
+        </div>
+
+        <!-- Score & Save/Load Strip -->
+        <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-extrabold">
+            <span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white">
+              Total: <span id="header-total-score">0.00</span> / 30.00
+            </span>
+            <span class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-900">
+              P1: <span id="header-p1-score">0.00</span>/10
+            </span>
+            <span class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-900">
+              P2: <span id="header-p2-score">0.00</span>/10
+            </span>
+            <span class="px-2.5 py-1.5 rounded-xl bg-purple-100 text-purple-900">
+              P3: <span id="header-p3-score">0.00</span>/10
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Save Progress is strictly disabled until at least one part is completed -->
+            <button id="btn-save-progress" type="button" disabled
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-200 text-slate-400 cursor-not-allowed"
+              title="Complete any part (Part 1, Part 2, or Part 3) to unlock Save Progress">
+              <span>💾</span>
+              <span>Save Progress</span>
+            </button>
+
+            <label for="input-load-progress"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 transition cursor-pointer shadow-sm"
+              title="Load a previously saved .json progress file from your device">
+              <span>📂</span>
+              <span>Load Progress</span>
+            </label>
+            <input id="input-load-progress" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Selfie Capture Widget (5 cols) -->
+      <div class="lg:col-span-5 bg-slate-100/90 rounded-2xl p-3 border border-slate-200 flex items-center gap-3">
+        <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-800 border-2 border-slate-300 shrink-0 flex items-center justify-center shadow-inner">
+          <video id="selfie-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+          <img id="selfie-preview-img" alt="Student Selfie" class="w-full h-full object-cover hidden" />
+          <div id="selfie-placeholder" class="text-center p-2 text-slate-300">
+            <div class="text-2xl">📸</div>
+            <div class="text-[10px] font-bold leading-tight mt-1">Student Selfie</div>
+          </div>
+          <!-- Master Badge mini overlay if earned -->
+          <div id="selfie-mini-master" class="hidden absolute -bottom-1 -right-1 bg-amber-400 text-slate-950 text-[9px] font-black px-1.5 py-0.5 rounded-tl-lg shadow">
+            👑 MASTER
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5 flex-1 min-w-0">
+          <div class="text-xs font-extrabold text-slate-800">Student Selfie for Summary</div>
+          <p class="text-[11px] text-slate-600 leading-snug">
+            Take a live webcam selfie, upload a photo, or generate an avatar snapshot.
+          </p>
+          <div class="flex flex-wrap gap-1.5 mt-1">
+            <button id="btn-start-camera" type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 text-xs font-bold transition">
+              📷 Open Camera
+            </button>
+            <button id="btn-capture-selfie" type="button"
+              class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold transition">
+              ✨ Capture Selfie
+            </button>
+            <label for="input-upload-selfie"
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 text-xs font-bold cursor-pointer transition">
+              🖼️ Upload
+            </label>
+            <input id="input-upload-selfie" type="file" accept="image/*" class="hidden" />
+            <button id="btn-avatar-selfie" type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-bold transition"
+              title="Generate instant illustrated student selfie">
+              🎨 Quick Snapshot
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS FOR PARTS 1, 2, 3 & SUMMARY -->
+    <nav class="glass-panel rounded-2xl p-2 grid grid-cols-2 md:grid-cols-4 gap-2" role="tablist">
+      <button id="tab-part1" type="button" role="tab" aria-selected="true"
+        class="tab-btn flex items-center justify-between px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-900 text-white shadow transition">
+        <span>✍️ Part 1: Tracing Drill</span>
+        <span id="badge-tab-p1" class="px-2 py-0.5 rounded-full text-[11px] bg-white/20">0.00/10</span>
+      </button>
+
+      <button id="tab-part2" type="button" role="tab" aria-selected="false"
+        class="tab-btn flex items-center justify-between px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white/70 text-slate-800 hover:bg-white transition">
+        <span>🎯 Part 2: Color Match</span>
+        <span id="badge-tab-p2" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-700">0.00/10</span>
+      </button>
+
+      <button id="tab-part3" type="button" role="tab" aria-selected="false"
+        class="tab-btn flex items-center justify-between px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white/70 text-slate-800 hover:bg-white transition">
+        <span>🎨 Part 3: Color &amp; Paint</span>
+        <span id="badge-tab-p3" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-700">0.00/10</span>
+      </button>
+
+      <button id="tab-summary" type="button" role="tab" aria-selected="false"
+        class="tab-btn flex items-center justify-between px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white/70 text-slate-800 hover:bg-white transition">
+        <span>🏆 Summary &amp; PNG</span>
+        <span id="badge-tab-sum" class="px-2 py-0.5 rounded-full text-[11px] bg-amber-200 text-amber-900">0.00/30</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- PART 1: TRACING DRILL (10x PER WORD, GRAY-AREA VALIDATION, ENG + VO)  -->
+    <!-- ===================================================================== -->
+    <section id="panel-part1" class="glass-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+            Part 1: 汉字描红练习 (Chinese Character Tracing Drill — 10 Repetitions)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Trace each character set <strong>10 times</strong> directly inside the <strong>gray strokes</strong> inside the Tianzige (田字格) grid. Traces outside the gray area will not score or count.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="p1-btn-speak" type="button"
+            class="px-3.5 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700 text-xs sm:text-sm font-bold shadow-sm transition">
+            🔊 Voice-Over (S)
+          </button>
+          <button id="p1-btn-simulate" type="button"
+            class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 text-xs sm:text-sm font-bold shadow-sm transition">
+            ▶ Simulate Writing
+          </button>
+        </div>
+      </div>
+
+      <!-- 10 Character Set Selector Pills (From MCP-Colors.pdf) -->
+      <div id="p1-word-pills" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
+
+      <!-- Tracing Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Active Character Card + Tianzige Canvas (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-4 border border-slate-200 flex flex-col items-center gap-3 shadow-sm">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-3">
+              <span id="p1-current-hanzi" class="chinese-font text-3xl sm:text-4xl font-black text-slate-900">白色</span>
+              <div>
+                <div id="p1-current-pinyin" class="text-xs font-extrabold text-rose-600">báisè</div>
+                <div id="p1-current-english" class="text-sm font-extrabold text-slate-700">English: White</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Valid Gray Traces</div>
+              <div id="p1-rep-count" class="text-lg font-black text-emerald-700">0 / 10</div>
+            </div>
+          </div>
+
+          <!-- Tianzige Tracing Canvas -->
+          <div class="relative w-full max-w-[540px] aspect-[16/9] bg-white rounded-xl border-2 border-emerald-600 overflow-hidden shadow-inner">
+            <canvas id="p1-trace-canvas" class="drawing-surface w-full h-full block"></canvas>
+          </div>
+
+          <!-- Controls -->
+          <div class="w-full max-w-[540px] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="p1-btn-clear" type="button"
+                class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300 text-xs font-bold transition">
+                🧹 Clear Pad
+              </button>
+              <button id="p1-btn-verify" type="button"
+                class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-extrabold shadow transition">
+                ✅ Verify &amp; Count Trace (1-10)
+              </button>
+            </div>
+            <button id="p1-btn-next" type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition">
+              Next Word →
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: 10-Box Repetition Strip & Score Finalizer (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">
+                10-Repetition Practice Strip (田字格)
+              </h3>
+              <span class="text-[11px] font-bold text-slate-500">+0.10 pt / valid trace</span>
+            </div>
+            <p class="text-xs text-slate-600">
+              Each verified gray-area trace stamps into the 10 boxes below. Complete all 10 boxes for each of the 10 color words to earn 10.00 / 10.00 points.
+            </p>
+            <div id="p1-rep-strip" class="grid grid-cols-5 gap-2"></div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-rose-950">Part 1 Score:</span>
+              <span class="text-base font-black text-rose-700"><span id="p1-score-display">0.00</span> / 10.00 Points</span>
+            </div>
+            <button id="p1-btn-finish" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-rose-600 text-white hover:bg-rose-700 text-xs sm:text-sm font-extrabold shadow transition">
+              🏁 Finalize Part 1 &amp; Unlock Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PART 2: COLOR IDENTIFICATION MATCHING DRILL (CHINESE VO ONLY, NO ENG) -->
+    <!-- ===================================================================== -->
+    <section id="panel-part2" class="hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+            Part 2: 看图配对颜色练习 (Identify the Color of Each Drawing)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Select a colored drawing on the left, then click the matching Chinese color characters on the right. <strong>(Chinese Voice-Over Only — No English Translation)</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="p2-btn-shuffle" type="button"
+            class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300 text-xs sm:text-sm font-bold transition">
+            🔀 重新排列 (Shuffle)
+          </button>
+          <button id="p2-btn-simulate" type="button"
+            class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 text-xs sm:text-sm font-bold shadow-sm transition">
+            ▶ Simulate Match
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Banner -->
+      <div class="px-4 py-2.5 rounded-xl bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-2">
+        <span id="p2-selected-indicator" class="text-xs sm:text-sm font-extrabold text-sky-900">
+          步骤 1：请点击左侧的一幅彩色图画
+        </span>
+        <span class="text-xs font-bold text-sky-700">每配对正确一组得 1.00 分 (满分 10.00 分)</span>
+      </div>
+
+      <!-- Two-Column Matching Board -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: 10 Colored Drawings (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-4 border border-slate-200">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+            彩色图画 (Drawings)
+          </h3>
+          <div id="p2-drawings-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- Right: 10 Chinese Character Cards with Voice-Over (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            汉字与发音 (Chinese Characters &amp; Voice-Over)
+          </h3>
+          <div id="p2-words-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Part 2 Score & Finalize -->
+      <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm font-extrabold text-sky-950">
+          Part 2 Score: <span id="p2-score-display">0.00</span> / 10.00 Points
+        </div>
+        <button id="p2-btn-finish" type="button"
+          class="px-5 py-2.5 rounded-xl bg-sky-600 text-white hover:bg-sky-700 text-xs sm:text-sm font-extrabold shadow transition">
+          🏁 Finalize Part 2 &amp; Unlock Save
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PART 3: INTERACTIVE PAINTING BY CHINESE COLOR (NO ENGLISH)            -->
+    <!-- ===================================================================== -->
+    <section id="panel-part3" class="hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+            Part 3: 听音看字填色练习 (Color &amp; Paint the Drawing)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Read the Chinese color characters written on the drawing, choose the matching color from the Chinese palette, and paint the picture yourself! <strong>(Chinese Characters &amp; Voice-Over Only — No English)</strong>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="p3-btn-back-part2" type="button"
+            class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300 text-xs sm:text-sm font-bold shadow-sm transition">
+            ← Back to Part 2
+          </button>
+          <button id="p3-btn-speak" type="button"
+            class="px-3.5 py-2 rounded-xl bg-purple-600 text-white hover:bg-purple-700 text-xs sm:text-sm font-bold shadow-sm transition">
+            🔊 朗读目标颜色 (S)
+          </button>
+          <button id="p3-btn-simulate" type="button"
+            class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 text-xs sm:text-sm font-bold shadow-sm transition">
+            ▶ Simulate Painting
+          </button>
+        </div>
+      </div>
+
+      <!-- 10 Painting Items Selector -->
+      <div id="p3-item-selector" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
+
+      <!-- Chinese Color Palette + Student Painting Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left: Chinese Color Palette (5 cols, Chinese Characters Only) -->
+        <div class="lg:col-span-5 bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-xl">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider font-bold text-amber-400">🎨 汉字调色板 (选择画笔颜色)</span>
+              <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2 mt-1">
+                <span>目标颜色:</span>
+                <span id="p3-target-hanzi-badge" class="chinese-font px-3 py-0.5 rounded-lg bg-white text-slate-900 text-xl font-black">白色</span>
+              </h3>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-400">当前画笔</div>
+              <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                <span id="p3-selected-swatch" class="w-4 h-4 rounded-full border border-white/60 bg-slate-700 inline-block"></span>
+                <span id="p3-selected-hanzi" class="chinese-font text-base font-black text-amber-300">未选择</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 10 Chinese Color Swatch Buttons (No English) -->
+          <div id="p3-palette-grid" class="grid grid-cols-2 gap-2"></div>
+
+          <!-- Brush Thickness Control -->
+          <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700 flex items-center justify-between gap-3">
+            <label for="p3-brush-size" class="text-xs font-bold text-slate-200 whitespace-nowrap">🖌️ 画笔粗细:</label>
+            <input id="p3-brush-size" type="range" min="10" max="42" value="24" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Right: Student Interactive Painting Canvas (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-4 border border-slate-200 flex flex-col items-center gap-3">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-slate-600">画布要求颜色:</span>
+              <span id="p3-canvas-prompt-hanzi" class="chinese-font px-3 py-1 rounded-xl bg-slate-900 text-white text-lg font-black">白色</span>
+            </div>
+            <span class="text-xs font-bold text-slate-500">请用画笔在图画内涂上对应颜色</span>
+          </div>
+
+          <!-- Interactive Painting Canvas -->
+          <div class="relative w-full max-w-[480px] aspect-[4/3] bg-slate-50 rounded-xl border-2 border-slate-300 overflow-hidden shadow-inner">
+            <canvas id="p3-paint-canvas" class="drawing-surface w-full h-full block"></canvas>
+          </div>
+
+          <!-- Paint Actions -->
+          <div class="w-full max-w-[480px] flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="p3-btn-clear-paint" type="button"
+                class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300 text-xs font-bold transition">
+                🧹 重画 (Clear)
+              </button>
+              <button id="p3-btn-check-paint" type="button"
+                class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-extrabold shadow transition">
+                ✅ 提交填色 (Verify Painting)
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="p3-btn-prev-item" type="button"
+                class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300 text-xs font-bold transition">
+                ← 上一幅 (Previous)
+              </button>
+              <button id="p3-btn-next-item" type="button"
+                class="px-3.5 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition">
+                下一幅 (Next) →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part 3 Score & Finalize -->
+      <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm font-extrabold text-purple-950">
+          Part 3 Score: <span id="p3-score-display">0.00</span> / 10.00 Points
+        </div>
+        <button id="p3-btn-finish" type="button"
+          class="px-5 py-2.5 rounded-xl bg-purple-700 text-white hover:bg-purple-800 text-xs sm:text-sm font-extrabold shadow transition">
+          🏁 Finalize Part 3 &amp; Unlock Save
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SUMMARY, BADGES, DATABASE & DOWNLOADABLE PNG CERTIFICATE              -->
+    <!-- ===================================================================== -->
+    <section id="panel-summary" class="hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col gap-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+              🏆 Performance Summary, Badges &amp; PNG Export
+            </h2>
+            <span id="summary-pass-pill" class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900">
+              Score: 0.00 / 30.00 (Need 25.00 to Pass)
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+            Record your completed session to the activity database and download your high-resolution PNG summary for uploading.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-record-attempt" type="button"
+            class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-bold shadow-sm transition">
+            🗄️ Record Completed Attempt to Database
+          </button>
+          <button id="btn-download-summary-png" type="button"
+            class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-extrabold shadow transition">
+            📥 Click Here to Download the Summary
+          </button>
+          <label for="input-upload-summary-png"
+            class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-800 hover:bg-slate-300 text-xs sm:text-sm font-bold cursor-pointer transition">
+            📤 Upload Summary PNG
+          </label>
+          <input id="input-upload-summary-png" type="file" accept="image/png,image/*" class="hidden" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Live High-Resolution PNG Summary Preview (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+              Live Downloadable PNG Summary Preview
+            </div>
+            <canvas id="summary-export-canvas" width="1200" height="760"
+              class="w-full h-auto rounded-xl border border-slate-200 shadow-md block"></canvas>
+          </div>
+
+          <!-- Uploaded Summary PNG Verification Previewer -->
+          <div id="uploaded-summary-viewer" class="hidden bg-emerald-50 rounded-2xl p-4 border border-emerald-200 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-900">✅ Uploaded Summary PNG Preview</span>
+              <button id="btn-close-uploaded-summary" type="button"
+                class="px-2 py-0.5 rounded-lg bg-emerald-200 text-emerald-900 hover:bg-emerald-300 text-xs font-bold">✕</button>
+            </div>
+            <img id="uploaded-summary-img" alt="Uploaded Summary PNG" class="w-full h-auto rounded-xl border border-emerald-300" />
+          </div>
+        </div>
+
+        <!-- Right: Master Badge, Part Badges & Completion Database (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <!-- Master Badge Card -->
+          <div id="master-badge-card" class="rounded-2xl p-4 border-2 border-slate-300 bg-slate-100 transition">
+            <div class="flex items-center gap-3">
+              <div class="text-3xl">👑</div>
+              <div>
+                <div class="text-xs font-black uppercase tracking-wider text-amber-700">Master Achievement Badge</div>
+                <div id="master-badge-status-text" class="text-xs font-bold text-slate-700 mt-0.5">
+                  Requires 30.00 / 30.00 points with 0 errors across all 3 parts (Current errors: 0).
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Part Badges inscribed with Student Name -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-3">
+            <h3 class="text-sm font-extrabold text-slate-900">
+              Earned Part Completion Badges (Personalized)
+            </h3>
+            <div id="part-badges-container" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <!-- Local Database: Activity Completion Counter & History -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">
+                🗄️ Activity Completion Database
+              </h3>
+              <span id="db-total-runs-badge" class="px-2.5 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-900">
+                Done: 0 Times
+              </span>
+            </div>
+            <p class="text-xs text-slate-600">
+              Tracks how many times this activity has been completed on this device and embeds the count in your downloadable summary.
+            </p>
+            <div id="db-history-list" class="max-h-44 overflow-y-auto flex flex-col gap-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KEYBOARD & MULTI-DEVICE INPUT MODAL -->
+    <div id="input-help-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+          <h3 class="text-lg font-extrabold text-slate-900">⌨️🖱️✍️ Multi-Device Input &amp; Output Guide</h3>
+          <button id="btn-close-help" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">✕</button>
+        </div>
+        <ul class="text-xs sm:text-sm text-slate-700 space-y-2 leading-relaxed">
+          <li><strong>🖱️ Mouse &amp; Mice:</strong> Click, drag-and-drop matching cards, adjust pigment sliders, and paint smoothly.</li>
+          <li><strong>✍️ Stylus / Pen:</strong> Pressure-sensitive calligraphy stroke thickness in Part 1 and natural brush width in Part 3.</li>
+          <li><strong>📱 Touch Screen:</strong> Full touch drawing &amp; painting with automatic scroll-lock inside canvases.</li>
+          <li><strong>⌨️ Keyboard Controls:</strong>
+            <ul class="list-disc pl-5 mt-1 space-y-1 text-xs">
+              <li><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">1</kbd>–<kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">9</kbd>, <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">0</kbd>: Select color word / drawing item #1–#10.</li>
+              <li><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">S</kbd>: Speak Mandarin Chinese voice-over for the active item.</li>
+              <li><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">Arrow Keys</kbd> + <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">Spacebar</kbd>: Move the on-canvas keyboard cursor and draw/paint strokes without a mouse!</li>
+            </ul>
+          </li>
+          <li><strong>🔊 Speaker &amp; 🖥️ Screen:</strong> Mandarin Chinese <code>zh-CN</code> speech synthesis + Web Audio feedback tones + high-DPI graphics.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT APPLICATION ENGINE                                           -->
+  <!-- ======================================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------------------
+       * 1. VOCABULARY DATA (EXACTLY FROM ATTACHED MCP-Colors.pdf)
+       * -------------------------------------------------------------------*/
+      const VOCAB = [
+        { id: 0, hanzi: '白色', pinyin: 'báisè', english: 'White', hex: '#F8FAFC', borderHex: '#94A3B8', rgb: [248, 250, 252], itemType: 'cloud', targetMix: 'white' },
+        { id: 1, hanzi: '黑色', pinyin: 'hēisè', english: 'Black', hex: '#1E293B', borderHex: '#0F172A', rgb: [30, 41, 59], itemType: 'cat', targetMix: 'black' },
+        { id: 2, hanzi: '红色', pinyin: 'hóngsè', english: 'Red', hex: '#EF4444', borderHex: '#B91C1C', rgb: [239, 68, 68], itemType: 'apple', targetMix: 'red' },
+        { id: 3, hanzi: '粉红色', pinyin: 'fěnhóngsè', english: 'Pink', hex: '#F472B6', borderHex: '#DB2777', rgb: [244, 114, 182], itemType: 'flower', targetMix: 'pink' },
+        { id: 4, hanzi: '蓝色', pinyin: 'lánsè', english: 'Blue', hex: '#3B82F6', borderHex: '#1D4ED8', rgb: [59, 130, 246], itemType: 'whale', targetMix: 'blue' },
+        { id: 5, hanzi: '黄色', pinyin: 'huángsè', english: 'Yellow', hex: '#EAB308', borderHex: '#A16207', rgb: [234, 179, 8], itemType: 'banana', targetMix: 'yellow' },
+        { id: 6, hanzi: '绿色', pinyin: 'lǜsè', english: 'Green', hex: '#22C55E', borderHex: '#15803D', rgb: [34, 197, 94], itemType: 'leaf', targetMix: 'green' },
+        { id: 7, hanzi: '橙子', pinyin: 'chéngzi', english: 'Orange', hex: '#F97316', borderHex: '#C2410C', rgb: [249, 115, 22], itemType: 'orange', targetMix: 'orange' },
+        { id: 8, hanzi: '棕色', pinyin: 'zōngsè', english: 'Brown', hex: '#92400E', borderHex: '#78350F', rgb: [146, 64, 14], itemType: 'bear', targetMix: 'brown' },
+        { id: 9, hanzi: '紫色', pinyin: 'zǐsè', english: 'Purple', hex: '#9333EA', borderHex: '#6B21A8', rgb: [147, 51, 234], itemType: 'grapes', targetMix: 'purple' }
+      ];
+
+      /* ---------------------------------------------------------------------
+       * 2. APPLICATION STATE & DATABASE
+       * -------------------------------------------------------------------*/
+      const DB_KEY = 'mandarin_colors_yansè_db_v1';
+
+      const state = {
+        studentName: '',
+        gradeLevel: 'Grade 6',
+        proficiencyLevel: 'Novice-Low',
+        theme: 'santa',
+        returnUrl: '',
+        audioEnabled: true,
+        selfieDataUrl: null,
+
+        // Scores & Error Tracking (Strictly 0.00 to 10.00 per part, 30.00 total)
+        part1Score: 0,
+        part2Score: 0,
+        part3Score: 0,
+        totalErrors: 0,
+
+        part1Completed: false,
+        part2Completed: false,
+        part3Completed: false,
+        canSaveProgress: false,
+
+        // Part 1 Tracing State
+        p1ActiveWordIdx: 0,
+        p1Repetitions: Array.from({ length: 10 }, () => []), // array of dataURLs per word (up to 10)
+        p1HasInkOnPad: false,
+
+        // Part 2 Matching State
+        p2SelectedDrawingId: null,
+        p2MatchedIds: [], // array of matched vocab IDs
+        p2WordOrder: [],
+
+        // Part 3 Painting State
+        p3ActiveItemIdx: 0,
+        p3CompletedItems: [], // array of completed vocab IDs
+        p3SelectedColorId: null,
+        p3HasPaintedStrokes: false,
+
+        // Keyboard virtual cursor for canvases
+        kbCursor: { x: 0.5, y: 0.5, penDown: false }
+      };
+
+      /* ---------------------------------------------------------------------
+       * 3. FORMATTING, TOAST NOTIFICATIONS & AUDIO / CHINESE VOICE-OVER
+       * -------------------------------------------------------------------*/
+      function fmt2(num) {
+        return (Math.round((Number(num) + Number.EPSILON) * 100) / 100).toFixed(2);
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = {
+          info: 'bg-slate-900 text-white border-slate-700',
+          success: 'bg-emerald-700 text-white border-emerald-500',
+          warning: 'bg-amber-500 text-slate-950 border-amber-300',
+          error: 'bg-rose-700 text-white border-rose-500'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      let audioCtx = null;
+      function getAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq = 520, duration = 0.12, type = 'sine') {
+        if (!state.audioEnabled) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (e) { /* Ignore audio block */ }
+      }
+
+      function playSuccessChime() {
+        playTone(587.33, 0.12, 'triangle');
+        setTimeout(() => playTone(880, 0.2, 'triangle'), 110);
+      }
+
+      function playErrorTone() {
+        playTone(210, 0.22, 'sawtooth');
+      }
+
+      function speakChinese(text) {
+        if (!state.audioEnabled) return;
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'zh-CN';
+            utter.rate = 0.88;
+            utter.pitch = 1.02;
+            const voices = window.speechSynthesis.getVoices();
+            const zhVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('zh'));
+            if (zhVoice) utter.voice = zhVoice;
+            window.speechSynthesis.speak(utter);
+          }
+        } catch (e) { /* Ignore speech synthesis restriction */ }
+      }
+
+      /* ---------------------------------------------------------------------
+       * 4. CONFIGURABLE 7-THEME ANIMATED BACKGROUND ENGINE
+       * -------------------------------------------------------------------*/
+      const themeConfigs = {
+        santa:   { start: '#1e1b4b', end: '#7f1d1d', accent: '#ef4444' },
+        snowman: { start: '#0c4a6e', end: '#38bdf8', accent: '#0284c7' },
+        aurora:  { start: '#020617', end: '#064e3b', accent: '#10b981' },
+        rainy:   { start: '#1e293b', end: '#334155', accent: '#3b82f6' },
+        typhoon: { start: '#0f172a', end: '#1e293b', accent: '#64748b' },
+        dry:     { start: '#78350f', end: '#d97706', accent: '#f59e0b' },
+        morning: { start: '#0369a1', end: '#f59e0b', accent: '#eab308' }
+      };
+
+      const bgCanvas = document.getElementById('theme-bg-canvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      let bgParticles = [];
+      let bgTick = 0;
+
+      function initThemeParticles() {
+        const w = bgCanvas.width = window.innerWidth;
+        const h = bgCanvas.height = window.innerHeight;
+        bgParticles = [];
+        const count = state.theme === 'typhoon' ? 140 : state.theme === 'rainy' ? 110 : 75;
+        for (let i = 0; i < count; i++) {
+          bgParticles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: 1.5 + Math.random() * 3.5,
+            vx: (Math.random() - 0.5) * 1.2,
+            vy: 0.6 + Math.random() * 2.2,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function applyTheme(themeKey) {
+        if (!themeConfigs[themeKey]) themeKey = 'santa';
+        state.theme = themeKey;
+        const cfg = themeConfigs[themeKey];
+        document.documentElement.style.setProperty('--bg-gradient-start', cfg.start);
+        document.documentElement.style.setProperty('--bg-gradient-end', cfg.end);
+        document.documentElement.style.setProperty('--accent-primary', cfg.accent);
+        const sel = document.getElementById('theme-select');
+        if (sel && sel.value !== themeKey) sel.value = themeKey;
+        initThemeParticles();
+        if (typeof renderSummaryCertificate === 'function') {
+          renderSummaryCertificate();
+        }
+      }
+
+      function startThemeAnimation() {
+        initThemeParticles();
+        window.addEventListener('resize', initThemeParticles);
+
+        function loop() {
+          bgTick += 0.016;
+          const w = bgCanvas.width;
+          const h = bgCanvas.height;
+          bgCtx.clearRect(0, 0, w, h);
+
+          if (state.theme === 'aurora') {
+            // Shimmering Northern Aurora ribbons + Christmas Chimney silhouette
+            for (let b = 0; b < 3; b++) {
+              const grad = bgCtx.createLinearGradient(0, h * 0.08, w, h * 0.42);
+              grad.addColorStop(0, 'rgba(16, 185, 129, 0.05)');
+              grad.addColorStop(0.5, b % 2 === 0 ? 'rgba(52, 211, 153, 0.24)' : 'rgba(168, 85, 247, 0.20)');
+              grad.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+              bgCtx.fillStyle = grad;
+              bgCtx.beginPath();
+              bgCtx.moveTo(0, h * 0.25);
+              for (let x = 0; x <= w; x += 60) {
+                const y = h * (0.16 + b * 0.06) + Math.sin(x * 0.004 + bgTick + b) * 35;
+                bgCtx.lineTo(x, y);
+              }
+              bgCtx.lineTo(w, 0);
+              bgCtx.lineTo(0, 0);
+              bgCtx.closePath();
+              bgCtx.fill();
+            }
+            // Chimney silhouette on bottom right
+            bgCtx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+            bgCtx.fillRect(w - 150, h - 110, 70, 110);
+            bgCtx.fillRect(w - 160, h - 122, 90, 16);
+          } else if (state.theme === 'santa') {
+            // Santa sleigh & glowing red-nosed Rudolf silhouette gliding across sky
+            const sx = ((bgTick * 65) % (w + 260)) - 130;
+            const sy = h * 0.14 + Math.sin(bgTick * 2) * 14;
+            bgCtx.save();
+            bgCtx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            bgCtx.beginPath();
+            bgCtx.roundRect(sx, sy, 58, 22, 8);
+            bgCtx.fill();
+            // Rudolf ahead with glowing red nose
+            bgCtx.beginPath();
+            bgCtx.arc(sx + 92, sy + 8, 9, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.fillStyle = '#ef4444';
+            bgCtx.beginPath();
+            bgCtx.arc(sx + 102, sy + 8, 4.5, 0, Math.PI * 2);
+            bgCtx.fill();
+            bgCtx.restore();
+          } else if (state.theme === 'snowman') {
+            // Cheerful snowman silhouette on bottom left
+            bgCtx.save();
+            bgCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+            bgCtx.beginPath(); bgCtx.arc(95, h - 45, 38, 0, Math.PI * 2); bgCtx.fill();
+            bgCtx.beginPath(); bgCtx.arc(95, h - 98, 26, 0, Math.PI * 2); bgCtx.fill();
+            bgCtx.beginPath(); bgCtx.arc(95, h - 136, 18, 0, Math.PI * 2); bgCtx.fill();
+            bgCtx.restore();
+          } else if (state.theme === 'morning' || state.theme === 'dry') {
+            // Radiant Morning Sun / Dry Season Sunbeams
+            const sunX = w * 0.85, sunY = h * 0.16;
+            const sunGrad = bgCtx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 180);
+            sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+            sunGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            bgCtx.fillStyle = sunGrad;
+            bgCtx.beginPath();
+            bgCtx.arc(sunX, sunY, 180, 0, Math.PI * 2);
+            bgCtx.fill();
+          }
+
+          // Particles (snow, rain, typhoon wind streaks, or golden dust motes)
+          bgParticles.forEach(p => {
+            if (state.theme === 'rainy' || state.theme === 'typhoon') {
+              const windX = state.theme === 'typhoon' ? -7.5 : -1.5;
+              const fallY = state.theme === 'typhoon' ? 13 : 8;
+              p.x += windX;
+              p.y += fallY;
+              if (p.y > h) { p.y = -10; p.x = Math.random() * w; }
+              if (p.x < 0) p.x += w;
+              bgCtx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+              bgCtx.lineWidth = 1.4;
+              bgCtx.beginPath();
+              bgCtx.moveTo(p.x, p.y);
+              bgCtx.lineTo(p.x + windX * 1.5, p.y + fallY * 1.5);
+              bgCtx.stroke();
+            } else if (state.theme === 'dry' || state.theme === 'morning') {
+              p.x += Math.cos(bgTick + p.phase) * 0.4;
+              p.y -= 0.35;
+              if (p.y < 0) p.y = h;
+              bgCtx.fillStyle = 'rgba(254, 243, 199, 0.32)';
+              bgCtx.beginPath();
+              bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              bgCtx.fill();
+            } else {
+              // Snowflakes / Aurora stars
+              p.x += Math.sin(bgTick + p.phase) * 0.6;
+              p.y += p.vy;
+              if (p.y > h) { p.y = -6; p.x = Math.random() * w; }
+              bgCtx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+              bgCtx.beginPath();
+              bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              bgCtx.fill();
+            }
+          });
+
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* ---------------------------------------------------------------------
+       * 5. STUDENT SELFIE CAPTURE (WEBCAM, UPLOAD & QUICK SNAPSHOT)
+       * -------------------------------------------------------------------*/
+      const imgEl = new Image();
+      let cameraStream = null;
+
+      function stopCameraStream() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+          cameraStream = null;
+        }
+        document.getElementById('selfie-video').classList.add('hidden');
+        document.getElementById('btn-capture-selfie').classList.add('hidden');
+      }
+
+      function setSelfieImage(dataUrl) {
+        stopCameraStream();
+        state.selfieDataUrl = dataUrl;
+        imgEl.onload = () => {
+          if (typeof renderSummaryCertificate === 'function') renderSummaryCertificate();
+        };
+        imgEl.src = dataUrl;
+        const preview = document.getElementById('selfie-preview-img');
+        preview.src = dataUrl;
+        preview.classList.remove('hidden');
+        document.getElementById('selfie-placeholder').classList.add('hidden');
+      }
+
+      document.getElementById('btn-start-camera').addEventListener('click', async () => {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('Camera API unavailable here. Use Upload or Quick Snapshot.', 'warning');
+            return;
+          }
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+          const video = document.getElementById('selfie-video');
+          video.srcObject = cameraStream;
+          video.classList.remove('hidden');
+          document.getElementById('selfie-preview-img').classList.add('hidden');
+          document.getElementById('selfie-placeholder').classList.add('hidden');
+          document.getElementById('btn-capture-selfie').classList.remove('hidden');
+        } catch (err) {
+          showToast('Could not access webcam. You can upload a photo or click Quick Snapshot.', 'warning');
+        }
+      });
+
+      document.getElementById('btn-capture-selfie').addEventListener('click', () => {
+        const video = document.getElementById('selfie-video');
+        if (!video.videoWidth) return;
+        const snap = document.createElement('canvas');
+        snap.width = 320;
+        snap.height = 320;
+        const sctx = snap.getContext('2d');
+        const side = Math.min(video.videoWidth, video.videoHeight);
+        const sx = (video.videoWidth - side) / 2;
+        const sy = (video.videoHeight - side) / 2;
+        sctx.drawImage(video, sx, sy, side, side, 0, 0, 320, 320);
+        setSelfieImage(snap.toDataURL('image/png'));
+        playSuccessChime();
+        showToast('Selfie captured for your summary!', 'success');
+      });
+
+      document.getElementById('input-upload-selfie').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setSelfieImage(reader.result);
+          showToast('Selfie photo uploaded!', 'success');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btn-avatar-selfie').addEventListener('click', () => {
+        const snap = document.createElement('canvas');
+        snap.width = 320;
+        snap.height = 320;
+        const c = snap.getContext('2d');
+        const grad = c.createLinearGradient(0, 0, 320, 320);
+        grad.addColorStop(0, '#ef4444');
+        grad.addColorStop(1, '#f59e0b');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, 320, 320);
+
+        // Illustrated student avatar
+        c.fillStyle = '#fde68a';
+        c.beginPath(); c.arc(160, 130, 56, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#1e293b';
+        c.beginPath(); c.arc(160, 114, 56, Math.PI, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(140, 132, 5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(180, 132, 5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#1e293b';
+        c.lineWidth = 4;
+        c.beginPath(); c.arc(160, 144, 16, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+
+        c.fillStyle = '#0f172a';
+        c.beginPath(); c.roundRect(78, 200, 164, 120, 40); c.fill();
+
+        const label = (state.studentName || 'STUDENT').trim().slice(0, 14).toUpperCase();
+        c.fillStyle = '#ffffff';
+        c.font = '800 18px sans-serif';
+        c.textAlign = 'center';
+        c.fillText(label, 160, 265);
+
+        setSelfieImage(snap.toDataURL('image/png'));
+        playSuccessChime();
+        showToast('Quick Student Snapshot created!', 'success');
+      });
+
+      /* ---------------------------------------------------------------------
+       * 6. PART 1: TIANZIGE TRACING DRILL WITH STRICT GRAY-AREA VALIDATION
+       * -------------------------------------------------------------------*/
+      const p1Canvas = document.getElementById('p1-trace-canvas');
+      const p1Ctx = p1Canvas.getContext('2d');
+      const p1MaskCanvas = document.createElement('canvas');
+      const p1MaskCtx = p1MaskCanvas.getContext('2d');
+      let p1Drawing = false;
+      let p1LastPt = null;
+      let p1CharBoxes = [];
+
+      function drawTianzigeGridAndGuide(ctx, w, h, hanzi, guideColor = '#9ca3af') {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        const chars = Array.from(hanzi);
+        const count = chars.length;
+        const cellSize = Math.min(h * 0.82, (w * 0.92) / count);
+        const totalW = cellSize * count;
+        const startX = (w - totalW) / 2;
+        const startY = (h - cellSize) / 2;
+
+        p1CharBoxes = [];
+
+        chars.forEach((ch, idx) => {
+          const x = startX + idx * cellSize;
+          const y = startY;
+          p1CharBoxes.push({ ch, x, y, size: cellSize });
+
+          // Green Tianzige outer border (matching MCP-Colors.pdf)
+          ctx.strokeStyle = '#16a34a';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(x, y, cellSize, cellSize);
+
+          // Dashed diagonal & cross guidelines
+          ctx.save();
+          ctx.strokeStyle = '#86efac';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(x, y); ctx.lineTo(x + cellSize, y + cellSize);
+          ctx.moveTo(x + cellSize, y); ctx.lineTo(x, y + cellSize);
+          ctx.moveTo(x + cellSize / 2, y); ctx.lineTo(x + cellSize / 2, y + cellSize);
+          ctx.moveTo(x, y + cellSize / 2); ctx.lineTo(x + cellSize, y + cellSize / 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Gray character template to trace inside
+          ctx.save();
+          ctx.fillStyle = guideColor;
+          ctx.font = `700 ${Math.floor(cellSize * 0.76)}px "KaiTi", "STKaiti", "Noto Serif SC", serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ch, x + cellSize / 2, y + cellSize * 0.53);
+          ctx.restore();
+        });
+      }
+
+      function buildP1GrayAreaMask(w, h, hanzi) {
+        p1MaskCanvas.width = w;
+        p1MaskCanvas.height = h;
+        p1MaskCtx.clearRect(0, 0, w, h);
+
+        const chars = Array.from(hanzi);
+        const count = chars.length;
+        const cellSize = Math.min(h * 0.82, (w * 0.92) / count);
+        const totalW = cellSize * count;
+        const startX = (w - totalW) / 2;
+        const startY = (h - cellSize) / 2;
+
+        chars.forEach((ch, idx) => {
+          const x = startX + idx * cellSize;
+          const y = startY;
+          p1MaskCtx.save();
+          p1MaskCtx.font = `700 ${Math.floor(cellSize * 0.76)}px "KaiTi", "STKaiti", "Noto Serif SC", serif`;
+          p1MaskCtx.textAlign = 'center';
+          p1MaskCtx.textBaseline = 'middle';
+          // Stroke tolerance band around the gray glyph so natural stylus/mouse strokes inside the gray area register cleanly
+          p1MaskCtx.lineJoin = 'round';
+          p1MaskCtx.lineCap = 'round';
+          p1MaskCtx.lineWidth = Math.max(10, Math.floor(cellSize * 0.08));
+          p1MaskCtx.strokeStyle = '#000000';
+          p1MaskCtx.strokeText(ch, x + cellSize / 2, y + cellSize * 0.53);
+          p1MaskCtx.fillStyle = '#000000';
+          p1MaskCtx.fillText(ch, x + cellSize / 2, y + cellSize * 0.53);
+          p1MaskCtx.restore();
+        });
+      }
+
+      function setupP1Canvas() {
+        const rect = p1Canvas.getBoundingClientRect();
+        const w = Math.max(420, Math.floor(rect.width || 540));
+        const h = Math.max(236, Math.floor(rect.height || 304));
+        p1Canvas.width = w;
+        p1Canvas.height = h;
+        const word = VOCAB[state.p1ActiveWordIdx];
+        drawTianzigeGridAndGuide(p1Ctx, w, h, word.hanzi, '#9ca3af');
+        buildP1GrayAreaMask(w, h, word.hanzi);
+        state.p1HasInkOnPad = false;
+      }
+
+      function drawP1Stroke(x0, y0, x1, y1, pressure = 0.5) {
+        p1Ctx.save();
+        p1Ctx.strokeStyle = '#111827';
+        p1Ctx.lineCap = 'round';
+        p1Ctx.lineJoin = 'round';
+        p1Ctx.lineWidth = Math.max(6, 8 + pressure * 7);
+        p1Ctx.beginPath();
+        p1Ctx.moveTo(x0, y0);
+        p1Ctx.lineTo(x1, y1);
+        p1Ctx.stroke();
+        p1Ctx.restore();
+        state.p1HasInkOnPad = true;
+      }
+
+      p1Canvas.addEventListener('pointerdown', (e) => {
+        p1Canvas.setPointerCapture(e.pointerId);
+        p1Drawing = true;
+        const r = p1Canvas.getBoundingClientRect();
+        p1LastPt = {
+          x: (e.clientX - r.left) * (p1Canvas.width / r.width),
+          y: (e.clientY - r.top) * (p1Canvas.height / r.height)
+        };
+        drawP1Stroke(p1LastPt.x, p1LastPt.y, p1LastPt.x + 0.1, p1LastPt.y + 0.1, e.pressure || 0.5);
+      });
+
+      p1Canvas.addEventListener('pointermove', (e) => {
+        if (!p1Drawing || !p1LastPt) return;
+        const r = p1Canvas.getBoundingClientRect();
+        const pt = {
+          x: (e.clientX - r.left) * (p1Canvas.width / r.width),
+          y: (e.clientY - r.top) * (p1Canvas.height / r.height)
+        };
+        drawP1Stroke(p1LastPt.x, p1LastPt.y, pt.x, pt.y, e.pressure || 0.5);
+        p1LastPt = pt;
+      });
+
+      p1Canvas.addEventListener('pointerup', () => { p1Drawing = false; p1LastPt = null; });
+      p1Canvas.addEventListener('pointercancel', () => { p1Drawing = false; p1LastPt = null; });
+
+      // Strict pixel-level verification ensuring trace is inside the gray area for every character in the set
+      function verifyP1GrayAreaTrace() {
+        const word = VOCAB[state.p1ActiveWordIdx];
+        const w = p1Canvas.width;
+        const h = p1Canvas.height;
+
+        if (!state.p1HasInkOnPad) {
+          playErrorTone();
+          showToast(`Please trace 「${word.hanzi}」 inside the gray strokes first!`, 'warning');
+          return;
+        }
+
+        const visibleData = p1Ctx.getImageData(0, 0, w, h).data;
+        const maskData = p1MaskCtx.getImageData(0, 0, w, h).data;
+
+        let totalInkPixels = 0;
+        let inkInsideGrayPixels = 0;
+
+        for (let i = 0; i < visibleData.length; i += 4) {
+          const r = visibleData[i], g = visibleData[i + 1], b = visibleData[i + 2];
+          // Student ink is dark (#111827 -> r,g,b < 75)
+          if (r < 75 && g < 75 && b < 75) {
+            totalInkPixels++;
+            if (maskData[i + 3] > 80) {
+              inkInsideGrayPixels++;
+            }
+          }
+        }
+
+        // Verify per-character gray stroke coverage across every character in the set
+        let allCharsCovered = true;
+        for (const box of p1CharBoxes) {
+          const bx0 = Math.max(0, Math.floor(box.x));
+          const by0 = Math.max(0, Math.floor(box.y));
+          const bx1 = Math.min(w, Math.ceil(box.x + box.size));
+          const by1 = Math.min(h, Math.ceil(box.y + box.size));
+
+          let charMaskTotal = 0;
+          let charCovered = 0;
+          for (let y = by0; y < by1; y++) {
+            for (let x = bx0; x < bx1; x++) {
+              const idx = (y * w + x) * 4;
+              if (maskData[idx + 3] > 180) {
+                charMaskTotal++;
+                if (visibleData[idx] < 75 && visibleData[idx + 1] < 75 && visibleData[idx + 2] < 75) {
+                  charCovered++;
+                }
+              }
+            }
+          }
+          const coverageRatio = charMaskTotal > 0 ? charCovered / charMaskTotal : 0;
+          if (coverageRatio < 0.36) {
+            allCharsCovered = false;
+            break;
+          }
+        }
+
+        const precisionRatio = totalInkPixels > 0 ? inkInsideGrayPixels / totalInkPixels : 0;
+
+        // If NOT traced inside the gray area or any character in the set was skipped: 0 score & do NOT count 1 of 10
+        if (totalInkPixels < 60 || precisionRatio < 0.55 || !allCharsCovered) {
+          state.totalErrors += 1;
+          playErrorTone();
+          showToast(`Not traced inside the gray area for 「${word.hanzi}」! Score +0.00 (Not counted).`, 'error');
+          drawTianzigeGridAndGuide(p1Ctx, w, h, word.hanzi, '#ef4444');
+          setTimeout(() => setupP1Canvas(), 650);
+          renderBadgesAndSummary();
+          return;
+        }
+
+        // Valid gray-area trace! Count 1 of 10 and award +0.10 points
+        const reps = state.p1Repetitions[state.p1ActiveWordIdx];
+        if (reps.length < 10) {
+          reps.push(p1Canvas.toDataURL('image/png'));
+          playSuccessChime();
+          speakChinese(word.hanzi);
+          showToast(`Valid gray-area trace ${reps.length}/10 for 「${word.hanzi}」 (+0.10 pt)!`, 'success');
+        } else {
+          showToast(`「${word.hanzi}」 already completed 10/10 valid traces!`, 'info');
+        }
+
+        setupP1Canvas();
+        renderP1UI();
+      }
+
+      function renderP1UI() {
+        const word = VOCAB[state.p1ActiveWordIdx];
+        document.getElementById('p1-current-hanzi').textContent = word.hanzi;
+        document.getElementById('p1-current-pinyin').textContent = word.pinyin;
+        document.getElementById('p1-current-english').textContent = `English: ${word.english}`;
+
+        const reps = state.p1Repetitions[state.p1ActiveWordIdx];
+        document.getElementById('p1-rep-count').textContent = `${reps.length} / 10`;
+
+        // Word selector pills
+        const pills = document.getElementById('p1-word-pills');
+        pills.innerHTML = '';
+        VOCAB.forEach((v, idx) => {
+          const count = state.p1Repetitions[idx].length;
+          const active = idx === state.p1ActiveWordIdx;
+          const done = count >= 10;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `py-2 px-1.5 rounded-xl border text-center transition ${
+            active
+              ? 'bg-rose-600 text-white border-rose-800 font-black shadow'
+              : done
+                ? 'bg-emerald-100 text-emerald-900 border-emerald-400 font-bold'
+                : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50 font-bold'
+          }`;
+          btn.innerHTML = `<div class="chinese-font text-sm">${v.hanzi}</div><div class="text-[10px]">${count}/10</div>`;
+          btn.addEventListener('click', () => {
+            state.p1ActiveWordIdx = idx;
+            setupP1Canvas();
+            renderP1UI();
+            speakChinese(v.hanzi);
+          });
+          pills.appendChild(btn);
+        });
+
+        // 10-box Tianzige repetition strip
+        const strip = document.getElementById('p1-rep-strip');
+        strip.innerHTML = '';
+        for (let i = 0; i < 10; i++) {
+          const cell = document.createElement('div');
+          cell.className = `aspect-square rounded-lg border flex items-center justify-center overflow-hidden relative ${
+            reps[i] ? 'border-emerald-500 bg-white shadow-sm' : 'border-dashed border-slate-300 bg-white/70'
+          }`;
+          if (reps[i]) {
+            cell.innerHTML = `<img src="${reps[i]}" alt="Trace ${i + 1}" class="w-full h-full object-contain" /><span class="absolute bottom-0.5 right-1 text-[9px] font-black text-emerald-700">${i + 1}</span>`;
+          } else {
+            cell.innerHTML = `<span class="text-xs font-extrabold text-slate-400">${i + 1}</span>`;
+          }
+          strip.appendChild(cell);
+        }
+
+        const totalValidTraces = state.p1Repetitions.reduce((sum, arr) => sum + Math.min(10, arr.length), 0);
+        state.part1Score = totalValidTraces * 0.1;
+        document.getElementById('p1-score-display').textContent = fmt2(state.part1Score);
+        updateAllScoreDisplays();
+      }
+
+      document.getElementById('p1-btn-clear').addEventListener('click', () => setupP1Canvas());
+      document.getElementById('p1-btn-verify').addEventListener('click', () => verifyP1GrayAreaTrace());
+      document.getElementById('p1-btn-speak').addEventListener('click', () => {
+        speakChinese(VOCAB[state.p1ActiveWordIdx].hanzi);
+      });
+      document.getElementById('p1-btn-next').addEventListener('click', () => {
+        state.p1ActiveWordIdx = (state.p1ActiveWordIdx + 1) % VOCAB.length;
+        setupP1Canvas();
+        renderP1UI();
+        speakChinese(VOCAB[state.p1ActiveWordIdx].hanzi);
+      });
+
+      // Simulation for Part 1: Traces smoothly directly along the gray strokes
+      document.getElementById('p1-btn-simulate').addEventListener('click', () => {
+        setupP1Canvas();
+        const word = VOCAB[state.p1ActiveWordIdx];
+        speakChinese(word.hanzi);
+        const w = p1Canvas.width;
+        const h = p1Canvas.height;
+        let step = 0;
+        const totalSteps = 24;
+
+        function simStep() {
+          step++;
+          const progress = step / totalSteps;
+          p1CharBoxes.forEach((box) => {
+            p1Ctx.save();
+            p1Ctx.beginPath();
+            p1Ctx.rect(box.x, box.y, box.size, box.size * progress);
+            p1Ctx.clip();
+            p1Ctx.fillStyle = '#111827';
+            p1Ctx.font = `700 ${Math.floor(box.size * 0.76)}px "KaiTi", "STKaiti", "Noto Serif SC", serif`;
+            p1Ctx.textAlign = 'center';
+            p1Ctx.textBaseline = 'middle';
+            p1Ctx.fillText(box.ch, box.x + box.size / 2, box.y + box.size * 0.53);
+            p1Ctx.restore();
+          });
+          state.p1HasInkOnPad = true;
+          if (step < totalSteps) {
+            requestAnimationFrame(simStep);
+          } else {
+            showToast(`Simulation traced 「${word.hanzi}」 inside the gray strokes! Click "Verify & Count Trace" to score.`, 'info');
+          }
+        }
+        requestAnimationFrame(simStep);
+      });
+
+      document.getElementById('p1-btn-finish').addEventListener('click', () => {
+        if (state.part1Score <= 0) {
+          showToast('Complete at least one valid gray-area trace before finalizing Part 1.', 'warning');
+          return;
+        }
+        state.part1Completed = true;
+        unlockSaveProgress('Part 1');
+        playSuccessChime();
+        renderBadgesAndSummary();
+      });
+
+      /* ---------------------------------------------------------------------
+       * 7. PART 2: COLOR IDENTIFICATION MATCHING DRILL (NO ENGLISH)
+       * -------------------------------------------------------------------*/
+      function initPart2() {
+        state.p2WordOrder = VOCAB.map(v => v.id).sort(() => Math.random() - 0.5);
+        renderPart2UI();
+      }
+
+      function renderDrawingIllustrationSVG(v) {
+        const fill = v.hex;
+        const stroke = v.borderHex;
+        switch (v.itemType) {
+          case 'cloud':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><path d="M28 54h44a14 14 0 0 0 2-27.8A18 18 0 0 0 39 21a15 15 0 0 0-11 33z" fill="${fill}" stroke="${stroke}" stroke-width="3.5"/></svg>`;
+          case 'cat':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><polygon points="28,28 34,10 46,24" fill="${fill}" stroke="${stroke}" stroke-width="3"/><polygon points="72,28 66,10 54,24" fill="${fill}" stroke="${stroke}" stroke-width="3"/><circle cx="50" cy="40" r="22" fill="${fill}" stroke="${stroke}" stroke-width="3"/><circle cx="42" cy="36" r="2.5" fill="#fbbf24"/><circle cx="58" cy="36" r="2.5" fill="#fbbf24"/></svg>`;
+          case 'apple':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><path d="M50 22 C35 16, 24 30, 28 46 C31 58, 44 62, 50 58 C56 62, 69 58, 72 46 C76 30, 65 16, 50 22 Z" fill="${fill}" stroke="${stroke}" stroke-width="3"/><path d="M50 22 Q54 10 62 12" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+          case 'flower':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><circle cx="50" cy="18" r="11" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="66" cy="30" r="11" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="60" cy="48" r="11" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="40" cy="48" r="11" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="34" cy="30" r="11" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="50" cy="35" r="9" fill="#facc15"/></svg>`;
+          case 'whale':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><path d="M18 42 Q20 20 52 22 Q74 24 76 42 Q76 54 46 54 Q20 54 18 42 Z" fill="${fill}" stroke="${stroke}" stroke-width="3"/><polygon points="74,38 90,26 86,48" fill="${fill}" stroke="${stroke}" stroke-width="3"/><circle cx="32" cy="36" r="2.5" fill="#ffffff"/></svg>`;
+          case 'banana':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><path d="M24 20 Q30 56 78 48 Q56 42 36 16 Z" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+          case 'leaf':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><path d="M22 48 Q30 14 78 18 Q70 54 22 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="3"/><path d="M24 46 Q48 34 74 20" fill="none" stroke="${stroke}" stroke-width="2.5"/></svg>`;
+          case 'orange':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><circle cx="50" cy="38" r="22" fill="${fill}" stroke="${stroke}" stroke-width="3"/><ellipse cx="56" cy="14" rx="8" ry="4" fill="#16a34a"/></svg>`;
+          case 'bear':
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><circle cx="32" cy="22" r="9" fill="${fill}" stroke="${stroke}" stroke-width="3"/><circle cx="68" cy="22" r="9" fill="${fill}" stroke="${stroke}" stroke-width="3"/><circle cx="50" cy="38" r="21" fill="${fill}" stroke="${stroke}" stroke-width="3"/><circle cx="50" cy="43" r="7" fill="#fde68a"/><circle cx="43" cy="34" r="2.2" fill="#0f172a"/><circle cx="57" cy="34" r="2.2" fill="#0f172a"/></svg>`;
+          default:
+            return `<svg viewBox="0 0 100 70" class="w-20 h-14"><circle cx="42" cy="26" r="9" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="58" cy="26" r="9" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="35" cy="40" r="9" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="50" cy="40" r="9" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="65" cy="40" r="9" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/><circle cx="50" cy="54" r="9" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/></svg>`;
+        }
+      }
+
+      function renderPart2UI() {
+        const drawingsGrid = document.getElementById('p2-drawings-grid');
+        const wordsGrid = document.getElementById('p2-words-grid');
+        if (!drawingsGrid || !wordsGrid) return;
+
+        const indicator = document.getElementById('p2-selected-indicator');
+        if (state.p2SelectedDrawingId !== null) {
+          const idx = VOCAB.findIndex(v => v.id === state.p2SelectedDrawingId);
+          indicator.textContent = `已选择图画 #${idx + 1} — 请在右侧点击对应的中文颜色名称！`;
+        } else {
+          indicator.textContent = '步骤 1：请点击左侧的一幅彩色图画';
+        }
+
+        drawingsGrid.innerHTML = '';
+        VOCAB.forEach((v, idx) => {
+          const matched = state.p2MatchedIds.includes(v.id);
+          const selected = state.p2SelectedDrawingId === v.id;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.disabled = matched;
+          card.className = `p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition ${
+            matched
+              ? 'bg-emerald-50 border-emerald-400 opacity-75 cursor-default'
+              : selected
+                ? 'bg-sky-100 border-sky-600 ring-2 ring-sky-400 scale-105 shadow-md'
+                : 'bg-slate-50 border-slate-200 hover:border-sky-400 hover:bg-white'
+          }`;
+          card.innerHTML = `
+            <span class="text-[11px] font-black text-slate-500">#${idx + 1}</span>
+            ${renderDrawingIllustrationSVG(v)}
+            <span class="text-xs font-extrabold ${matched ? 'text-emerald-700' : 'text-slate-400'}">${matched ? `✅ ${v.hanzi}` : '？'}</span>
+          `;
+          card.addEventListener('click', () => {
+            state.p2SelectedDrawingId = v.id;
+            playTone(480, 0.08);
+            renderPart2UI();
+          });
+          drawingsGrid.appendChild(card);
+        });
+
+        wordsGrid.innerHTML = '';
+        const order = state.p2WordOrder.length === VOCAB.length ? state.p2WordOrder : VOCAB.map(v => v.id);
+        order.forEach((id) => {
+          const v = VOCAB[id];
+          const matched = state.p2MatchedIds.includes(v.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = matched;
+          btn.className = `px-3 py-3 rounded-xl border-2 flex items-center justify-between transition ${
+            matched
+              ? 'bg-emerald-100 border-emerald-400 text-emerald-900 opacity-75 cursor-default'
+              : 'bg-white border-slate-200 hover:border-sky-500 hover:bg-sky-50 text-slate-900 active:scale-95 shadow-sm'
+          }`;
+          // Strictly Chinese characters + voice-over icon ONLY (No English translation)
+          btn.innerHTML = `
+            <span class="chinese-font text-lg sm:text-xl font-black">${v.hanzi}</span>
+            <span class="text-xs font-bold">${matched ? '✅' : '🔊'}</span>
+          `;
+          btn.addEventListener('click', () => {
+            speakChinese(v.hanzi);
+            if (state.p2SelectedDrawingId === null) {
+              showToast('请先点击左侧的一幅彩色图画！', 'warning');
+              return;
+            }
+            if (state.p2SelectedDrawingId === v.id) {
+              state.p2MatchedIds.push(v.id);
+              state.p2SelectedDrawingId = null;
+              playSuccessChime();
+              showToast(`配对正确：「${v.hanzi}」 (+1.00 分)！`, 'success');
+              renderPart2UI();
+            } else {
+              state.totalErrors += 1;
+              playErrorTone();
+              showToast(`颜色不匹配，请再听一听「${v.hanzi}」并重新选择！`, 'error');
+              renderBadgesAndSummary();
+            }
+          });
+          wordsGrid.appendChild(btn);
+        });
+
+        state.part2Score = state.p2MatchedIds.length * 1.0;
+        document.getElementById('p2-score-display').textContent = fmt2(state.part2Score);
+        updateAllScoreDisplays();
+      }
+
+      document.getElementById('p2-btn-shuffle').addEventListener('click', () => {
+        state.p2WordOrder = VOCAB.map(v => v.id).sort(() => Math.random() - 0.5);
+        renderPart2UI();
+      });
+
+      document.getElementById('p2-btn-simulate').addEventListener('click', () => {
+        const remaining = VOCAB.find(v => !state.p2MatchedIds.includes(v.id));
+        if (!remaining) {
+          showToast('所有图画均已配对完成！', 'info');
+          return;
+        }
+        state.p2SelectedDrawingId = remaining.id;
+        renderPart2UI();
+        setTimeout(() => {
+          state.p2MatchedIds.push(remaining.id);
+          state.p2SelectedDrawingId = null;
+          speakChinese(remaining.hanzi);
+          playSuccessChime();
+          renderPart2UI();
+          showToast(`演示配对完成：「${remaining.hanzi}」`, 'info');
+        }, 550);
+      });
+
+      document.getElementById('p2-btn-finish').addEventListener('click', () => {
+        if (state.part2Score <= 0) {
+          showToast('请至少完成一组颜色配对再提交！', 'warning');
+          return;
+        }
+        state.part2Completed = true;
+        unlockSaveProgress('Part 2');
+        playSuccessChime();
+        renderBadgesAndSummary();
+      });
+
+      /* ---------------------------------------------------------------------
+       * 9. PART 3: CHINESE COLOR PALETTE & STUDENT PAINTING (NO ENGLISH)
+       * -------------------------------------------------------------------*/
+      const p3Canvas = document.getElementById('p3-paint-canvas');
+      const p3Ctx = p3Canvas.getContext('2d');
+      const p3PaintLayer = document.createElement('canvas');
+      const p3PaintLayerCtx = p3PaintLayer.getContext('2d');
+      let p3Painting = false;
+      let p3LastPt = null;
+
+      function selectP3BrushColor(vocabId) {
+        state.p3SelectedColorId = vocabId;
+        const chosen = VOCAB[vocabId];
+        const swatch = document.getElementById('p3-selected-swatch');
+        const label = document.getElementById('p3-selected-hanzi');
+        if (chosen) {
+          swatch.style.backgroundColor = chosen.hex;
+          label.textContent = chosen.hanzi;
+          speakChinese(chosen.hanzi);
+          playTone(560, 0.08);
+        } else {
+          swatch.style.backgroundColor = '#334155';
+          label.textContent = '未选择';
+        }
+        renderP3Palette();
+      }
+
+      function renderP3Palette() {
+        const grid = document.getElementById('p3-palette-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        VOCAB.forEach((v) => {
+          const isSelected = state.p3SelectedColorId === v.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex items-center justify-between px-3 py-2.5 rounded-xl border-2 font-bold text-xs transition active:scale-95 ${
+            isSelected
+              ? 'border-amber-400 bg-slate-800 text-amber-300 ring-2 ring-amber-400/50 shadow-md'
+              : 'border-slate-700 bg-slate-800/70 text-white hover:bg-slate-800 hover:border-slate-500'
+          }`;
+          btn.innerHTML = `
+            <span class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full border border-slate-400 shrink-0" style="background-color: ${v.hex};"></span>
+              <span class="chinese-font text-base font-black">${v.hanzi}</span>
+            </span>
+            <span class="text-xs">${isSelected ? '🖌️' : '🔊'}</span>
+          `;
+          btn.addEventListener('click', () => selectP3BrushColor(v.id));
+          grid.appendChild(btn);
+        });
+      }
+
+      // Build the outer clipping path for each colorless picture centered at (0, 0)
+      function traceColorlessPictureClipPath(ctx, itemType) {
+        ctx.beginPath();
+        switch (itemType) {
+          case 'cloud':
+            ctx.moveTo(-115, 68);
+            ctx.lineTo(115, 68);
+            ctx.arc(112, 22, 46, Math.PI * 0.5, -Math.PI * 0.58, true);
+            ctx.arc(46, -34, 56, -Math.PI * 0.1, -Math.PI * 0.88, true);
+            ctx.arc(-44, -26, 52, -Math.PI * 0.15, -Math.PI * 0.92, true);
+            ctx.arc(-112, 24, 44, -Math.PI * 0.45, Math.PI * 0.5, true);
+            ctx.closePath();
+            break;
+          case 'cat':
+            ctx.moveTo(-98, -32);
+            ctx.lineTo(-86, -118);
+            ctx.lineTo(-26, -78);
+            ctx.quadraticCurveTo(0, -86, 26, -78);
+            ctx.lineTo(86, -118);
+            ctx.lineTo(98, -32);
+            ctx.bezierCurveTo(128, 28, 92, 108, 0, 108);
+            ctx.bezierCurveTo(-92, 108, -128, 28, -98, -32);
+            ctx.closePath();
+            break;
+          case 'apple':
+            ctx.moveTo(0, -68);
+            ctx.bezierCurveTo(54, -96, 124, -44, 106, 36);
+            ctx.bezierCurveTo(92, 96, 34, 114, 0, 96);
+            ctx.bezierCurveTo(-34, 114, -92, 96, -106, 36);
+            ctx.bezierCurveTo(-124, -44, -54, -96, 0, -68);
+            ctx.closePath();
+            break;
+          case 'flower': {
+            const petals = 5;
+            for (let i = 0; i < petals; i++) {
+              const ang = -Math.PI / 2 + (i * Math.PI * 2) / petals;
+              const px = Math.cos(ang) * 62;
+              const py = Math.sin(ang) * 62;
+              ctx.moveTo(px + 52, py);
+              ctx.arc(px, py, 52, 0, Math.PI * 2);
+            }
+            break;
+          }
+          case 'whale':
+            ctx.moveTo(-148, 24);
+            ctx.bezierCurveTo(-146, -64, -36, -74, 48, -42);
+            ctx.quadraticCurveTo(96, -24, 118, -6);
+            ctx.lineTo(164, -54);
+            ctx.quadraticCurveTo(154, 4, 134, 16);
+            ctx.quadraticCurveTo(158, 34, 160, 68);
+            ctx.lineTo(114, 34);
+            ctx.bezierCurveTo(78, 76, -148, 82, -148, 24);
+            ctx.closePath();
+            break;
+          case 'banana':
+            ctx.moveTo(-128, -68);
+            ctx.quadraticCurveTo(-84, 106, 144, 62);
+            ctx.quadraticCurveTo(152, 46, 134, 34);
+            ctx.quadraticCurveTo(-34, 38, -94, -84);
+            ctx.quadraticCurveTo(-114, -92, -128, -68);
+            ctx.closePath();
+            break;
+          case 'leaf':
+            ctx.moveTo(-136, 68);
+            ctx.bezierCurveTo(-116, -54, 14, -98, 138, -74);
+            ctx.bezierCurveTo(116, 48, -14, 96, -136, 68);
+            ctx.closePath();
+            break;
+          case 'orange':
+            ctx.arc(0, 12, 96, 0, Math.PI * 2);
+            break;
+          case 'bear':
+            ctx.arc(-76, -72, 38, 0, Math.PI * 2);
+            ctx.moveTo(114, -72);
+            ctx.arc(76, -72, 38, 0, Math.PI * 2);
+            ctx.moveTo(104, 14);
+            ctx.arc(0, 14, 104, 0, Math.PI * 2);
+            break;
+          default: {
+            // Cluster of grapes
+            const pts = [
+              [-48, -44], [0, -44], [48, -44],
+              [-72, -4], [-24, -4], [24, -4], [72, -4],
+              [-48, 36], [0, 36], [48, 36],
+              [-24, 74], [24, 74], [0, 106]
+            ];
+            pts.forEach(([gx, gy]) => {
+              ctx.moveTo(gx + 30, gy);
+              ctx.arc(gx, gy, 30, 0, Math.PI * 2);
+            });
+            break;
+          }
+        }
+      }
+
+      // Draw crisp colorless line-art details & Chinese color characters on top
+      function drawColorlessPictureOutlinesAndLabel(ctx, item) {
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Main silhouette outline
+        traceColorlessPictureClipPath(ctx, item.itemType);
+        ctx.stroke();
+
+        // Inner colorless line-art details (uncolored black ink lines)
+        ctx.lineWidth = 3;
+        switch (item.itemType) {
+          case 'cloud':
+            ctx.beginPath();
+            ctx.arc(-44, -22, 34, Math.PI * 1.1, Math.PI * 1.75);
+            ctx.stroke();
+            break;
+          case 'cat':
+            // Inner ears, whiskers & eyes
+            ctx.beginPath();
+            ctx.moveTo(-82, -46); ctx.lineTo(-76, -96); ctx.lineTo(-42, -70);
+            ctx.moveTo(82, -46); ctx.lineTo(76, -96); ctx.lineTo(42, -70);
+            // Whiskers
+            ctx.moveTo(-132, 14); ctx.lineTo(-84, 22);
+            ctx.moveTo(-134, 38); ctx.lineTo(-84, 38);
+            ctx.moveTo(132, 14); ctx.lineTo(84, 22);
+            ctx.moveTo(134, 38); ctx.lineTo(84, 38);
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-44, -18, 6, 0, Math.PI * 2);
+            ctx.arc(44, -18, 6, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          case 'apple':
+            // Stem & colorless leaf on top
+            ctx.beginPath();
+            ctx.moveTo(0, -68);
+            ctx.quadraticCurveTo(6, -104, 24, -112);
+            ctx.stroke();
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.moveTo(4, -84);
+            ctx.quadraticCurveTo(42, -112, 66, -86);
+            ctx.quadraticCurveTo(36, -66, 4, -84);
+            ctx.fill();
+            ctx.stroke();
+            break;
+          case 'flower':
+            // Center circle
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.arc(0, 0, 38, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            break;
+          case 'whale':
+            // Belly curve, eye & water spout
+            ctx.beginPath();
+            ctx.moveTo(-142, 30);
+            ctx.quadraticCurveTo(-40, 44, 76, 24);
+            ctx.moveTo(-58, -64);
+            ctx.quadraticCurveTo(-72, -102, -96, -94);
+            ctx.moveTo(-58, -64);
+            ctx.quadraticCurveTo(-42, -102, -18, -94);
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-98, 2, 6, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          case 'banana':
+            // Tip & ridge line
+            ctx.beginPath();
+            ctx.moveTo(-116, -76);
+            ctx.lineTo(-124, -98);
+            ctx.moveTo(-98, -42);
+            ctx.quadraticCurveTo(-42, 72, 122, 48);
+            ctx.stroke();
+            break;
+          case 'leaf':
+            // Stem & veins
+            ctx.beginPath();
+            ctx.moveTo(-158, 84);
+            ctx.quadraticCurveTo(-18, 12, 124, -64);
+            ctx.moveTo(-54, 28); ctx.lineTo(-68, -14);
+            ctx.moveTo(8, -4); ctx.lineTo(-8, -46);
+            ctx.moveTo(-24, 16); ctx.lineTo(18, 34);
+            ctx.moveTo(38, -18); ctx.lineTo(74, 2);
+            ctx.stroke();
+            break;
+          case 'orange':
+            // Top stem, leaf & citrus dimples
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.moveTo(0, -84);
+            ctx.quadraticCurveTo(36, -122, 68, -98);
+            ctx.quadraticCurveTo(36, -74, 0, -84);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            [[-48, 36], [-32, 54], [46, 42], [58, 22]].forEach(([dx, dy]) => {
+              ctx.beginPath(); ctx.arc(dx, dy, 2.5, 0, Math.PI * 2); ctx.fill();
+            });
+            break;
+          case 'bear':
+            // Inner ears, eyes & muzzle
+            ctx.beginPath();
+            ctx.arc(-76, -72, 20, 0, Math.PI * 2);
+            ctx.moveTo(96, -72);
+            ctx.arc(76, -72, 20, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-42, -16, 6, 0, Math.PI * 2);
+            ctx.arc(42, -16, 6, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          default: {
+            // Vine, leaf & individual grape circles
+            ctx.beginPath();
+            ctx.moveTo(0, -72);
+            ctx.quadraticCurveTo(4, -108, 36, -112);
+            ctx.stroke();
+            const pts = [
+              [-48, -44], [0, -44], [48, -44],
+              [-72, -4], [-24, -4], [24, -4], [72, -4],
+              [-48, 36], [0, 36], [48, 36],
+              [-24, 74], [24, 74], [0, 106]
+            ];
+            pts.forEach(([gx, gy]) => {
+              ctx.beginPath();
+              ctx.arc(gx, gy, 30, 0, Math.PI * 2);
+              ctx.stroke();
+            });
+            break;
+          }
+        }
+
+        // Chinese Color Characters printed directly on the colorless picture (NO English)
+        ctx.font = '900 42px "KaiTi", "STKaiti", "Noto Serif SC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeText(item.hanzi, 0, 8);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(item.hanzi, 0, 8);
+
+        ctx.restore();
+      }
+
+      // Composite the soft paper background, colorless picture base, student paint layer, and crisp outlines
+      function renderP3CompositeCanvas() {
+        const w = p3Canvas.width, h = p3Canvas.height;
+        const item = VOCAB[state.p3ActiveItemIdx];
+        const scale = Math.min(w / 440, h / 320);
+
+        p3Ctx.clearRect(0, 0, w, h);
+        // Subtle light-gray workspace backdrop so pure white (白色) paint is clearly visible
+        p3Ctx.fillStyle = '#e2e8f0';
+        p3Ctx.fillRect(0, 0, w, h);
+
+        p3Ctx.save();
+        p3Ctx.translate(w / 2, h / 2);
+        p3Ctx.scale(scale, scale);
+
+        // Uncolored interior base fill
+        p3Ctx.fillStyle = '#f8fafc';
+        traceColorlessPictureClipPath(p3Ctx, item.itemType);
+        p3Ctx.fill();
+
+        // Clip student's paint strokes neatly inside the colorless picture silhouette
+        p3Ctx.save();
+        traceColorlessPictureClipPath(p3Ctx, item.itemType);
+        p3Ctx.clip();
+        p3Ctx.setTransform(1, 0, 0, 1, 0, 0);
+        p3Ctx.drawImage(p3PaintLayer, 0, 0);
+        p3Ctx.restore();
+
+        // Redraw crisp black outlines & Chinese characters on top so paint never hides the drawing
+        drawColorlessPictureOutlinesAndLabel(p3Ctx, item);
+        p3Ctx.restore();
+      }
+
+      function setupP3Canvas() {
+        const rect = p3Canvas.getBoundingClientRect();
+        const w = Math.max(360, Math.floor(rect.width || 480));
+        const h = Math.max(270, Math.floor(rect.height || 360));
+        p3Canvas.width = w;
+        p3Canvas.height = h;
+        p3PaintLayer.width = w;
+        p3PaintLayer.height = h;
+        p3PaintLayerCtx.clearRect(0, 0, w, h);
+        state.p3HasPaintedStrokes = false;
+        renderP3CompositeCanvas();
+      }
+
+      function paintP3Stroke(x0, y0, x1, y1, pressure = 0.5) {
+        if (state.p3SelectedColorId === null) {
+          showToast('请先在左侧调色板选择一种颜色！', 'warning');
+          return;
+        }
+        const chosenColor = VOCAB[state.p3SelectedColorId];
+        const baseSize = Number(document.getElementById('p3-brush-size').value) || 24;
+        p3PaintLayerCtx.save();
+        p3PaintLayerCtx.strokeStyle = chosenColor.hex;
+        p3PaintLayerCtx.lineCap = 'round';
+        p3PaintLayerCtx.lineJoin = 'round';
+        p3PaintLayerCtx.lineWidth = Math.max(12, baseSize * (0.75 + pressure * 0.5));
+        p3PaintLayerCtx.beginPath();
+        p3PaintLayerCtx.moveTo(x0, y0);
+        p3PaintLayerCtx.lineTo(x1, y1);
+        p3PaintLayerCtx.stroke();
+        p3PaintLayerCtx.restore();
+
+        state.p3HasPaintedStrokes = true;
+        renderP3CompositeCanvas();
+      }
+
+      p3Canvas.addEventListener('pointerdown', (e) => {
+        if (state.p3SelectedColorId === null) {
+          showToast('请先在左侧调色板选择一种颜色！', 'warning');
+          playErrorTone();
+          return;
+        }
+        p3Canvas.setPointerCapture(e.pointerId);
+        p3Painting = true;
+        const r = p3Canvas.getBoundingClientRect();
+        p3LastPt = {
+          x: (e.clientX - r.left) * (p3Canvas.width / r.width),
+          y: (e.clientY - r.top) * (p3Canvas.height / r.height)
+        };
+        paintP3Stroke(p3LastPt.x, p3LastPt.y, p3LastPt.x + 0.1, p3LastPt.y + 0.1, e.pressure || 0.5);
+      });
+
+      p3Canvas.addEventListener('pointermove', (e) => {
+        if (!p3Painting || !p3LastPt) return;
+        const r = p3Canvas.getBoundingClientRect();
+        const pt = {
+          x: (e.clientX - r.left) * (p3Canvas.width / r.width),
+          y: (e.clientY - r.top) * (p3Canvas.height / r.height)
+        };
+        paintP3Stroke(p3LastPt.x, p3LastPt.y, pt.x, pt.y, e.pressure || 0.5);
+        p3LastPt = pt;
+      });
+
+      p3Canvas.addEventListener('pointerup', () => { p3Painting = false; p3LastPt = null; });
+      p3Canvas.addEventListener('pointercancel', () => { p3Painting = false; p3LastPt = null; });
+
+      function renderPart3UI() {
+        const item = VOCAB[state.p3ActiveItemIdx];
+        document.getElementById('p3-target-hanzi-badge').textContent = item.hanzi;
+        document.getElementById('p3-canvas-prompt-hanzi').textContent = item.hanzi;
+
+        const sel = document.getElementById('p3-item-selector');
+        sel.innerHTML = '';
+        VOCAB.forEach((v, idx) => {
+          const done = state.p3CompletedItems.includes(v.id);
+          const active = idx === state.p3ActiveItemIdx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `py-2 px-1.5 rounded-xl border text-center transition ${
+            active
+              ? 'bg-purple-700 text-white border-purple-900 font-black shadow'
+              : done
+                ? 'bg-emerald-100 text-emerald-900 border-emerald-400 font-bold'
+                : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50 font-bold'
+          }`;
+          btn.innerHTML = `<div class="chinese-font text-sm">${v.hanzi}</div><div class="text-[10px]">${done ? '✅' : `#${idx + 1}`}</div>`;
+          btn.addEventListener('click', () => {
+            state.p3ActiveItemIdx = idx;
+            setupP3Canvas();
+            renderPart3UI();
+            speakChinese(v.hanzi);
+          });
+          sel.appendChild(btn);
+        });
+
+        renderP3Palette();
+        state.part3Score = state.p3CompletedItems.length * 1.0;
+        document.getElementById('p3-score-display').textContent = fmt2(state.part3Score);
+        updateAllScoreDisplays();
+      }
+
+      document.getElementById('p3-btn-clear-paint').addEventListener('click', () => {
+        setupP3Canvas();
+      });
+
+      document.getElementById('p3-btn-speak').addEventListener('click', () => {
+        speakChinese(VOCAB[state.p3ActiveItemIdx].hanzi);
+      });
+
+      // Verify student's chosen color + student's brush strokes on the drawing
+      document.getElementById('p3-btn-check-paint').addEventListener('click', () => {
+        const target = VOCAB[state.p3ActiveItemIdx];
+        if (state.p3SelectedColorId !== target.id) {
+          state.totalErrors += 1;
+          playErrorTone();
+          showToast(`所选颜色与画布上的「${target.hanzi}」不符，请重新选择正确的汉字颜色！`, 'error');
+          renderBadgesAndSummary();
+          return;
+        }
+        if (!state.p3HasPaintedStrokes) {
+          playErrorTone();
+          showToast(`请使用画笔在画布上涂上「${target.hanzi}」！`, 'warning');
+          return;
+        }
+        if (!state.p3CompletedItems.includes(target.id)) {
+          state.p3CompletedItems.push(target.id);
+          playSuccessChime();
+          speakChinese(target.hanzi);
+          showToast(`填色成功：「${target.hanzi}」 (+1.00 分)！`, 'success');
+        } else {
+          playSuccessChime();
+          speakChinese(target.hanzi);
+          showToast(`「${target.hanzi}」已完成填色！`, 'info');
+        }
+        renderPart3UI();
+        renderBadgesAndSummary();
+      });
+
+      document.getElementById('p3-btn-back-part2').addEventListener('click', () => {
+        switchTab(1);
+      });
+
+      document.getElementById('p3-btn-prev-item').addEventListener('click', () => {
+        state.p3ActiveItemIdx = (state.p3ActiveItemIdx - 1 + VOCAB.length) % VOCAB.length;
+        setupP3Canvas();
+        renderPart3UI();
+        speakChinese(VOCAB[state.p3ActiveItemIdx].hanzi);
+      });
+
+      document.getElementById('p3-btn-next-item').addEventListener('click', () => {
+        state.p3ActiveItemIdx = (state.p3ActiveItemIdx + 1) % VOCAB.length;
+        setupP3Canvas();
+        renderPart3UI();
+        speakChinese(VOCAB[state.p3ActiveItemIdx].hanzi);
+      });
+
+      // Simulation for Part 3: Selects the matching Chinese color & smoothly paints the colorless picture
+      document.getElementById('p3-btn-simulate').addEventListener('click', () => {
+        const target = VOCAB[state.p3ActiveItemIdx];
+        selectP3BrushColor(target.id);
+        setupP3Canvas();
+
+        const w = p3Canvas.width;
+        const h = p3Canvas.height;
+        const rows = 9;
+        let step = 0;
+
+        function animatePaint() {
+          if (step >= rows) {
+            showToast(`模拟填色完成：「${target.hanzi}」！请点击「提交填色」计分。`, 'info');
+            return;
+          }
+          const y = h * 0.14 + (step / (rows - 1)) * (h * 0.72);
+          const xStart = step % 2 === 0 ? w * 0.16 : w * 0.84;
+          const xEnd = step % 2 === 0 ? w * 0.84 : w * 0.16;
+          paintP3Stroke(xStart, y, xEnd, y, 0.9);
+          step++;
+          setTimeout(animatePaint, 70);
+        }
+        animatePaint();
+      });
+
+      document.getElementById('p3-btn-finish').addEventListener('click', () => {
+        if (state.part3Score <= 0) {
+          showToast('请至少完成一幅图画的填色再提交！', 'warning');
+          return;
+        }
+        state.part3Completed = true;
+        unlockSaveProgress('Part 3');
+        playSuccessChime();
+        renderBadgesAndSummary();
+      });
+
+      /* ---------------------------------------------------------------------
+       * 10. TAB NAVIGATION, SCORES, BADGES & MASTER ACHIEVEMENT
+       * -------------------------------------------------------------------*/
+      let activeTabIndex = 0;
+      const tabIds = ['tab-part1', 'tab-part2', 'tab-part3', 'tab-summary'];
+      const panelIds = ['panel-part1', 'panel-part2', 'panel-part3', 'panel-summary'];
+
+      function switchTab(idx) {
+        activeTabIndex = idx;
+        tabIds.forEach((tid, i) => {
+          const btn = document.getElementById(tid);
+          const panel = document.getElementById(panelIds[i]);
+          if (!btn || !panel) return;
+          const isActive = i === idx;
+          btn.setAttribute('aria-selected', String(isActive));
+          if (isActive) {
+            btn.className = 'tab-btn flex items-center justify-between px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-900 text-white shadow transition';
+            panel.classList.remove('hidden');
+          } else {
+            btn.className = 'tab-btn flex items-center justify-between px-4 py-3 rounded-xl font-extrabold text-xs sm:text-sm bg-white/70 text-slate-800 hover:bg-white transition';
+            panel.classList.add('hidden');
+          }
+        });
+
+        // Re-measure canvases when their panel becomes visible
+        if (idx === 0) {
+          requestAnimationFrame(() => {
+            setupP1Canvas();
+            renderP1UI();
+          });
+        } else if (idx === 1) {
+          renderPart2UI();
+        } else if (idx === 2) {
+          requestAnimationFrame(() => {
+            setupP3Canvas();
+            renderPart3UI();
+          });
+        } else if (idx === 3) {
+          renderBadgesAndSummary();
+        }
+      }
+
+      tabIds.forEach((tid, idx) => {
+        document.getElementById(tid).addEventListener('click', () => switchTab(idx));
+      });
+
+      function getTotalScore() {
+        return Number(fmt2(state.part1Score + state.part2Score + state.part3Score));
+      }
+
+      function isMasterEarned() {
+        return getTotalScore() >= 30 && state.totalErrors === 0;
+      }
+
+      function updateAllScoreDisplays() {
+        const total = getTotalScore();
+        document.getElementById('header-p1-score').textContent = fmt2(state.part1Score);
+        document.getElementById('header-p2-score').textContent = fmt2(state.part2Score);
+        document.getElementById('header-p3-score').textContent = fmt2(state.part3Score);
+        document.getElementById('header-total-score').textContent = fmt2(total);
+
+        document.getElementById('badge-tab-p1').textContent = `${fmt2(state.part1Score)}/10`;
+        document.getElementById('badge-tab-p2').textContent = `${fmt2(state.part2Score)}/10`;
+        document.getElementById('badge-tab-p3').textContent = `${fmt2(state.part3Score)}/10`;
+        document.getElementById('badge-tab-sum').textContent = `${fmt2(total)}/30`;
+
+        const miniMaster = document.getElementById('selfie-mini-master');
+        if (miniMaster) {
+          miniMaster.classList.toggle('hidden', !isMasterEarned());
+        }
+      }
+
+      function updateSaveButtonUI() {
+        const btn = document.getElementById('btn-save-progress');
+        if (!btn) return;
+        if (state.canSaveProgress) {
+          btn.disabled = false;
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 cursor-pointer shadow-sm';
+          btn.title = 'Download your saved progress file (.json) to continue later';
+        } else {
+          btn.disabled = true;
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-200 text-slate-400 cursor-not-allowed';
+          btn.title = 'Complete any part (Part 1, Part 2, or Part 3) to unlock Save Progress';
+        }
+      }
+
+      function unlockSaveProgress(partLabel) {
+        state.canSaveProgress = true;
+        updateSaveButtonUI();
+        showToast(`${partLabel} finalized! Personalized badge earned & Save Progress unlocked.`, 'success');
+      }
+
+      /* ---------------------------------------------------------------------
+       * 11. LOCAL DATABASE: COMPLETION COUNTER & HISTORY
+       * -------------------------------------------------------------------*/
+      function loadDB() {
+        try {
+          const raw = localStorage.getItem(DB_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.totalCompletions === 'number' && Array.isArray(parsed.history)) {
+              return parsed;
+            }
+          }
+        } catch (e) { /* Ignore storage error */ }
+        return { totalCompletions: 0, history: [] };
+      }
+
+      function saveDB(db) {
+        try {
+          localStorage.setItem(DB_KEY, JSON.stringify(db));
+        } catch (e) { /* Ignore storage quota error */ }
+      }
+
+      function renderDBUI() {
+        const db = loadDB();
+        document.getElementById('db-attempt-pill').textContent = `Completed Sessions: ${db.totalCompletions}`;
+        document.getElementById('db-total-runs-badge').textContent = `Done: ${db.totalCompletions} Times`;
+
+        const list = document.getElementById('db-history-list');
+        if (!list) return;
+        if (db.history.length === 0) {
+          list.innerHTML = '<div class="text-slate-400 italic py-2">No completed sessions recorded yet. Click "Record Completed Attempt to Database" above.</div>';
+          return;
+        }
+        list.innerHTML = db.history.slice(0, 20).map((entry, idx) => `
+          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div>
+              <span class="font-extrabold text-slate-800">#${db.totalCompletions - idx} ${entry.studentName}</span>
+              <span class="text-slate-500 ml-1">(${entry.gradeLevel} • ${entry.proficiencyLevel})</span>
+              <div class="text-[10px] text-slate-400">${entry.timestamp}</div>
+            </div>
+            <div class="text-right">
+              <span class="font-black ${entry.passed ? 'text-emerald-700' : 'text-amber-700'}">${fmt2(entry.totalScore)}/30.00</span>
+              <div class="text-[10px] font-bold ${entry.passed ? 'text-emerald-600' : 'text-slate-500'}">${entry.master ? '👑 MASTER' : (entry.passed ? 'PASSED' : 'RECORDED')}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('btn-record-attempt').addEventListener('click', () => {
+        const db = loadDB();
+        const total = getTotalScore();
+        const passed = total >= 25;
+        const master = isMasterEarned();
+        db.totalCompletions += 1;
+        db.history.unshift({
+          studentName: (state.studentName || 'Unnamed Student').trim(),
+          gradeLevel: state.gradeLevel,
+          proficiencyLevel: state.proficiencyLevel,
+          totalScore: total,
+          passed,
+          master,
+          timestamp: new Date().toLocaleString()
+        });
+        saveDB(db);
+        renderDBUI();
+        renderSummaryCertificate();
+        playSuccessChime();
+        showToast(`Recorded attempt #${db.totalCompletions} in local database!`, 'success');
+      });
+
+      /* ---------------------------------------------------------------------
+       * 12. BADGES, SUMMARY UI & DOWNLOADABLE HIGH-RES PNG CERTIFICATE
+       * -------------------------------------------------------------------*/
+      function renderBadgesAndSummary() {
+        updateAllScoreDisplays();
+        const total = getTotalScore();
+        const passed = total >= 25;
+        const master = isMasterEarned();
+        const studentLabel = (state.studentName || 'Student Name').trim();
+
+        // Pass / Status pill
+        const passPill = document.getElementById('summary-pass-pill');
+        if (passed) {
+          passPill.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300';
+          passPill.textContent = `✅ PASSED • Score: ${fmt2(total)} / 30.00`;
+        } else {
+          passPill.className = 'px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300';
+          passPill.textContent = `Score: ${fmt2(total)} / 30.00 (Need 25.00 to Pass)`;
+        }
+
+        // Master Badge Card
+        const masterCard = document.getElementById('master-badge-card');
+        const masterText = document.getElementById('master-badge-status-text');
+        if (master) {
+          masterCard.className = 'rounded-2xl p-4 border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-yellow-100 shadow-lg master-glow transition';
+          masterText.textContent = `AWARDED TO ${studentLabel.toUpperCase()} — Perfect 30.00/30.00 with 0 errors! Master badge placed on selfie.`;
+        } else {
+          masterCard.className = 'rounded-2xl p-4 border-2 border-slate-300 bg-slate-100 transition';
+          masterText.textContent = `Requires 30.00 / 30.00 points with 0 errors across all 3 parts (Current: ${fmt2(total)}/30.00, Errors: ${state.totalErrors}).`;
+        }
+
+        // 3 Personalized Part Badges
+        const badgesContainer = document.getElementById('part-badges-container');
+        const badgeDefs = [
+          { key: 'p1', title: 'Calligraphy Tracer', part: 'Part 1', icon: '✍️', earned: state.part1Completed, score: state.part1Score, color: 'from-rose-500 to-red-600' },
+          { key: 'p2', title: 'Color Matcher', part: 'Part 2', icon: '🎯', earned: state.part2Completed, score: state.part2Score, color: 'from-sky-500 to-blue-600' },
+          { key: 'p3', title: 'Color Painter', part: 'Part 3', icon: '🎨', earned: state.part3Completed, score: state.part3Score, color: 'from-purple-500 to-indigo-600' }
+        ];
+
+        badgesContainer.innerHTML = badgeDefs.map(b => `
+          <div class="rounded-xl p-3 border text-center flex flex-col items-center gap-1 ${
+            b.earned
+              ? `bg-gradient-to-br ${b.color} text-white border-transparent shadow-md`
+              : 'bg-slate-50 text-slate-400 border-dashed border-slate-300'
+          }">
+            <div class="text-2xl">${b.icon}</div>
+            <div class="text-[10px] font-black uppercase tracking-wider opacity-90">${b.part}</div>
+            <div class="text-xs font-extrabold leading-tight">${b.title}</div>
+            <div class="text-[11px] font-bold mt-0.5 truncate max-w-full px-1">${b.earned ? studentLabel : 'Locked'}</div>
+            <div class="text-[10px] font-black opacity-90">${fmt2(b.score)} / 10.00</div>
+          </div>
+        `).join('');
+
+        renderDBUI();
+        renderSummaryCertificate();
+      }
+
+      function renderSummaryCertificate() {
+        const canvas = document.getElementById('summary-export-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        const db = loadDB();
+        const total = getTotalScore();
+        const passed = total >= 25;
+        const master = isMasterEarned();
+        const studentName = (state.studentName || 'Unnamed Student').trim();
+        const cfg = themeConfigs[state.theme] || themeConfigs.santa;
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        // Outer Certificate Border
+        ctx.strokeStyle = cfg.start;
+        ctx.lineWidth = 14;
+        ctx.strokeRect(14, 14, W - 28, H - 28);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(28, 28, W - 56, H - 56);
+
+        // Top Banner
+        const headerGrad = ctx.createLinearGradient(28, 28, W - 28, 150);
+        headerGrad.addColorStop(0, cfg.start);
+        headerGrad.addColorStop(1, cfg.end);
+        ctx.fillStyle = headerGrad;
+        ctx.fillRect(28, 28, W - 56, 128);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 34px "Plus Jakarta Sans", Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Mandarin Chinese Colors (颜色) — Activity Summary', 62, 86);
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '600 18px "Plus Jakarta Sans", Inter, sans-serif';
+        ctx.fillText(`Generated: ${new Date().toLocaleString()}   •   Theme: ${state.theme.toUpperCase()}`, 62, 124);
+
+        // Pass / Status Ribbon on Top Right
+        ctx.save();
+        ctx.fillStyle = passed ? '#10b981' : '#f59e0b';
+        ctx.beginPath();
+        ctx.roundRect(W - 295, 56, 235, 68, 16);
+        ctx.fill();
+        ctx.fillStyle = passed ? '#ffffff' : '#0f172a';
+        ctx.font = '900 26px "Plus Jakarta Sans", Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(passed ? '✅ PASSED' : 'IN PROGRESS', W - 177, 99);
+        ctx.restore();
+
+        // Student Info Card (Left)
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(58, 184, 720, 225, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('STUDENT PROFILE & PERFORMANCE', 84, 218);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 30px "Plus Jakarta Sans", Inter, sans-serif';
+        ctx.fillText(studentName, 84, 258);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 18px Inter, sans-serif';
+        ctx.fillText(`Grade: ${state.gradeLevel}    |    Proficiency: ${state.proficiencyLevel}`, 84, 294);
+        ctx.fillText(`Errors Recorded: ${state.totalErrors}    |    Activity Done on Device: ${db.totalCompletions} Time(s)`, 84, 326);
+
+        // Score Pills inside Student Card
+        const scores = [
+          { label: 'Part 1: Tracing', val: `${fmt2(state.part1Score)} / 10.00`, bg: '#ffe4e6', fg: '#9f1239' },
+          { label: 'Part 2: Match', val: `${fmt2(state.part2Score)} / 10.00`, bg: '#e0f2fe', fg: '#075985' },
+          { label: 'Part 3: Paint', val: `${fmt2(state.part3Score)} / 10.00`, bg: '#f3e8ff', fg: '#6b21a8' },
+          { label: 'TOTAL SCORE', val: `${fmt2(total)} / 30.00`, bg: '#0f172a', fg: '#ffffff' }
+        ];
+        scores.forEach((sc, i) => {
+          const sx = 84 + i * 168;
+          ctx.fillStyle = sc.bg;
+          ctx.beginPath();
+          ctx.roundRect(sx, 344, 156, 50, 10);
+          ctx.fill();
+          ctx.fillStyle = sc.fg;
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.fillText(sc.label, sx + 12, 363);
+          ctx.font = '900 16px Inter, sans-serif';
+          ctx.fillText(sc.val, sx + 12, 384);
+        });
+
+        // Selfie Portrait Box (Right)
+        const selfieX = 820, selfieY = 184, selfieSize = 310;
+        ctx.save();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = master ? '#f59e0b' : '#94a3b8';
+        ctx.lineWidth = master ? 6 : 3;
+        ctx.beginPath();
+        ctx.roundRect(selfieX, selfieY, selfieSize, selfieSize, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.roundRect(selfieX + 3, selfieY + 3, selfieSize - 6, selfieSize - 6, 19);
+        ctx.clip();
+
+        if (state.selfieDataUrl && imgEl.complete && imgEl.naturalWidth > 0) {
+          ctx.drawImage(imgEl, selfieX + 3, selfieY + 3, selfieSize - 6, selfieSize - 6);
+        } else {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(selfieX, selfieY, selfieSize, selfieSize);
+          ctx.fillStyle = '#475569';
+          ctx.font = '700 20px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('No Selfie Captured', selfieX + selfieSize / 2, selfieY + selfieSize / 2);
+        }
+        ctx.restore();
+
+        // Place Master Badge directly onto the Selfie Picture if earned
+        if (master) {
+          ctx.save();
+          // Golden Seal at bottom-right of selfie
+          const bx = selfieX + selfieSize - 62;
+          const by = selfieY + selfieSize - 62;
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(bx, by, 48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 26px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('👑', bx, by - 4);
+          ctx.font = '900 13px Inter, sans-serif';
+          ctx.fillText('MASTER', bx, by + 16);
+          ctx.font = '800 10px Inter, sans-serif';
+          ctx.fillText('0 ERRORS', bx, by + 30);
+
+          // Top golden ribbon across selfie
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.94)';
+          ctx.beginPath();
+          ctx.roundRect(selfieX + 18, selfieY + 14, selfieSize - 36, 32, 10);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '900 14px Inter, sans-serif';
+          ctx.fillText('★ MASTER BADGE AWARDED ★', selfieX + selfieSize / 2, selfieY + 35);
+          ctx.restore();
+        }
+
+        // Bottom Badges Section (Personalized with Student Name)
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 18px "Plus Jakarta Sans", Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('EARNED COMPLETION BADGES', 58, 456);
+
+        const certBadges = [
+          { title: 'Part 1: Calligraphy Tracer', earned: state.part1Completed, score: state.part1Score, bg: '#e11d48' },
+          { title: 'Part 2: Color Matcher', earned: state.part2Completed, score: state.part2Score, bg: '#0284c7' },
+          { title: 'Part 3: Color Painter', earned: state.part3Completed, score: state.part3Score, bg: '#7c3aed' }
+        ];
+
+        certBadges.forEach((b, idx) => {
+          const bx = 58 + idx * 246;
+          const by = 474;
+          ctx.fillStyle = b.earned ? b.bg : '#e2e8f0';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, 232, 136, 16);
+          ctx.fill();
+
+          ctx.fillStyle = b.earned ? '#ffffff' : '#64748b';
+          ctx.textAlign = 'center';
+          ctx.font = '800 15px Inter, sans-serif';
+          ctx.fillText(b.title, bx + 116, by + 36);
+          ctx.font = '900 18px "Plus Jakarta Sans", Inter, sans-serif';
+          ctx.fillText(b.earned ? studentName.slice(0, 18) : 'NOT YET EARNED', bx + 116, by + 74);
+          ctx.font = '700 14px Inter, sans-serif';
+          ctx.fillText(`Score: ${fmt2(b.score)} / 10.00`, bx + 116, by + 108);
+        });
+
+        // Passing Criterion & Footer Note
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 15px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Passing Score Requirement: 25.00 / 30.00   •   Master Badge Requirement: 30.00 / 30.00 with 0 Errors', 58, 668);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 15px Inter, sans-serif';
+        ctx.fillText(`Verification Status: ${passed ? 'PASSED (Ready for Upload)' : 'INCOMPLETE'}   |   Total Sessions Logged: ${db.totalCompletions}`, 58, 698);
+      }
+
+      // Download Summary PNG Button ("Click Here to Download the Summary")
+      document.getElementById('btn-download-summary-png').addEventListener('click', () => {
+        renderSummaryCertificate();
+        const canvas = document.getElementById('summary-export-canvas');
+        const link = document.createElement('a');
+        const safeName = (state.studentName || 'student').trim().replace(/[^a-z0-9_-]+/gi, '_');
+        link.download = `Mandarin_Colors_Summary_${safeName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        playSuccessChime();
+        showToast('Summary PNG downloaded and ready for uploading!', 'success');
+      });
+
+      // Upload Summary PNG Verification Preview
+      document.getElementById('input-upload-summary-png').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('uploaded-summary-img').src = reader.result;
+          document.getElementById('uploaded-summary-viewer').classList.remove('hidden');
+          showToast('Uploaded Summary PNG loaded for verification!', 'success');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-close-uploaded-summary').addEventListener('click', () => {
+        document.getElementById('uploaded-summary-viewer').classList.add('hidden');
+      });
+
+      /* ---------------------------------------------------------------------
+       * 13. SAVE & LOAD PROGRESS ON INDIVIDUAL DEVICE (.JSON)
+       * -------------------------------------------------------------------*/
+      document.getElementById('btn-save-progress').addEventListener('click', () => {
+        if (!state.canSaveProgress) {
+          showToast('Complete and finalize at least one part before saving progress.', 'warning');
+          return;
+        }
+        try {
+          const payload = {
+            version: 2,
+            savedAt: new Date().toISOString(),
+            studentName: state.studentName,
+            gradeLevel: state.gradeLevel,
+            proficiencyLevel: state.proficiencyLevel,
+            theme: state.theme,
+            selfieDataUrl: state.selfieDataUrl,
+            part1Score: state.part1Score,
+            part2Score: state.part2Score,
+            part3Score: state.part3Score,
+            totalErrors: state.totalErrors,
+            part1Completed: state.part1Completed,
+            part2Completed: state.part2Completed,
+            part3Completed: state.part3Completed,
+            canSaveProgress: state.canSaveProgress,
+            p1ActiveWordIdx: state.p1ActiveWordIdx,
+            p1Repetitions: state.p1Repetitions,
+            p2MatchedIds: state.p2MatchedIds,
+            p3ActiveItemIdx: state.p3ActiveItemIdx,
+            p3CompletedItems: state.p3CompletedItems,
+            p3SelectedColorId: state.p3SelectedColorId
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safeName = (state.studentName || 'student').trim().replace(/[^a-z0-9_-]+/gi, '_');
+          a.href = url;
+          a.download = `Mandarin_Colors_Progress_${safeName}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          playSuccessChime();
+          showToast('Progress file saved to your device!', 'success');
+        } catch (err) {
+          showToast('Error saving progress file.', 'error');
+        }
+      });
+
+      document.getElementById('input-load-progress').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data || typeof data !== 'object') throw new Error('Invalid file');
+
+            state.studentName = data.studentName || '';
+            state.gradeLevel = data.gradeLevel || 'Grade 6';
+            state.proficiencyLevel = data.proficiencyLevel || 'Novice-Low';
+            state.totalErrors = Number(data.totalErrors) || 0;
+            state.part1Completed = Boolean(data.part1Completed);
+            state.part2Completed = Boolean(data.part2Completed);
+            state.part3Completed = Boolean(data.part3Completed);
+            state.canSaveProgress = Boolean(data.canSaveProgress || state.part1Completed || state.part2Completed || state.part3Completed);
+            state.p1ActiveWordIdx = Number(data.p1ActiveWordIdx) || 0;
+            if (Array.isArray(data.p1Repetitions) && data.p1Repetitions.length === 10) {
+              state.p1Repetitions = data.p1Repetitions;
+            }
+            if (Array.isArray(data.p2MatchedIds)) {
+              state.p2MatchedIds = data.p2MatchedIds;
+            }
+            state.p3ActiveItemIdx = Number(data.p3ActiveItemIdx) || 0;
+            if (Array.isArray(data.p3CompletedItems)) {
+              state.p3CompletedItems = data.p3CompletedItems;
+            }
+            if (data.p3SelectedColorId !== undefined && data.p3SelectedColorId !== null) {
+              state.p3SelectedColorId = Number(data.p3SelectedColorId);
+            }
+
+            // Restore inputs & theme & selfie
+            document.getElementById('student-name').value = state.studentName;
+            document.getElementById('grade-level').value = state.gradeLevel;
+            document.getElementById('proficiency-level').value = state.proficiencyLevel;
+            if (data.theme) applyTheme(data.theme);
+            if (data.selfieDataUrl) setSelfieImage(data.selfieDataUrl);
+
+            updateSaveButtonUI();
+            setupP1Canvas();
+            renderP1UI();
+            renderPart2UI();
+            setupP3Canvas();
+            renderPart3UI();
+            renderBadgesAndSummary();
+            playSuccessChime();
+            showToast('Saved progress loaded successfully! You may continue.', 'success');
+          } catch (err) {
+            playErrorTone();
+            showToast('Invalid progress file. Please select a valid .json file saved from this activity.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      /* ---------------------------------------------------------------------
+       * 14. HEADER, PROFILE, LANDING PAGE LINK & KEYBOARD INPUTS
+       * -------------------------------------------------------------------*/
+      document.getElementById('theme-select').addEventListener('change', (e) => {
+        applyTheme(e.target.value);
+      });
+
+      document.getElementById('btn-audio-toggle').addEventListener('click', () => {
+        state.audioEnabled = !state.audioEnabled;
+        document.getElementById('audio-icon').textContent = state.audioEnabled ? '🔊' : '🔇';
+        document.getElementById('audio-label').textContent = state.audioEnabled ? 'Speaker On' : 'Muted';
+        const btn = document.getElementById('btn-audio-toggle');
+        btn.className = state.audioEnabled
+          ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition text-xs sm:text-sm font-bold shadow-sm'
+          : 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-500 text-white hover:bg-slate-600 active:scale-95 transition text-xs sm:text-sm font-bold shadow-sm';
+        if (state.audioEnabled) playTone(600, 0.08);
+      });
+
+      document.getElementById('btn-keyboard-help').addEventListener('click', () => {
+        document.getElementById('input-help-modal').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-help').addEventListener('click', () => {
+        document.getElementById('input-help-modal').classList.add('hidden');
+      });
+
+      document.getElementById('input-help-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'input-help-modal') {
+          document.getElementById('input-help-modal').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('student-name').addEventListener('input', (e) => {
+        state.studentName = e.target.value;
+        renderBadgesAndSummary();
+      });
+
+      document.getElementById('grade-level').addEventListener('change', (e) => {
+        state.gradeLevel = e.target.value;
+        renderBadgesAndSummary();
+      });
+
+      document.getElementById('proficiency-level').addEventListener('change', (e) => {
+        state.proficiencyLevel = e.target.value;
+        renderBadgesAndSummary();
+      });
+
+      // Prepared to be linked from an external Landing Page via ?return=landing.html
+      document.getElementById('btn-landing-back').addEventListener('click', () => {
+        if (state.returnUrl) {
+          window.location.href = state.returnUrl;
+        } else if (document.referrer && window.history.length > 1) {
+          window.history.back();
+        } else {
+          showToast('Linked landing page ready! Pass ?return=index.html in the URL to navigate back directly.', 'info');
+        }
+      });
+
+      // Full Keyboard Input Support (1-0 selection, S voice-over, Arrows + Space to draw/paint)
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        // Number keys 1-9, 0 select item #1-#10
+        if (/^[0-9]$/.test(e.key)) {
+          const idx = e.key === '0' ? 9 : Number(e.key) - 1;
+          if (activeTabIndex === 0) {
+            state.p1ActiveWordIdx = idx;
+            setupP1Canvas();
+            renderP1UI();
+            speakChinese(VOCAB[idx].hanzi);
+          } else if (activeTabIndex === 2) {
+            state.p3ActiveItemIdx = idx;
+            setupP3Canvas();
+            renderPart3UI();
+            speakChinese(VOCAB[idx].hanzi);
+          }
+          return;
+        }
+
+        // 'S' key speaks Chinese voice-over
+        if (e.key.toLowerCase() === 's') {
+          if (activeTabIndex === 0) speakChinese(VOCAB[state.p1ActiveWordIdx].hanzi);
+          else if (activeTabIndex === 2) speakChinese(VOCAB[state.p3ActiveItemIdx].hanzi);
+          return;
+        }
+
+        // Arrow keys + Spacebar for keyboard-only drawing/painting
+        if (activeTabIndex === 0 || activeTabIndex === 2) {
+          const step = 0.035;
+          let moved = false;
+          const prevX = state.kbCursor.x;
+          const prevY = state.kbCursor.y;
+
+          if (e.key === ' ') {
+            e.preventDefault();
+            state.kbCursor.penDown = !state.kbCursor.penDown;
+            showToast(state.kbCursor.penDown ? 'Keyboard Pen DOWN (Use Arrow Keys to draw/paint)' : 'Keyboard Pen UP', 'info');
+            return;
+          }
+          if (e.key === 'ArrowLeft')  { state.kbCursor.x = Math.max(0.05, state.kbCursor.x - step); moved = true; }
+          if (e.key === 'ArrowRight') { state.kbCursor.x = Math.min(0.95, state.kbCursor.x + step); moved = true; }
+          if (e.key === 'ArrowUp')    { state.kbCursor.y = Math.max(0.05, state.kbCursor.y - step); moved = true; }
+          if (e.key === 'ArrowDown')  { state.kbCursor.y = Math.min(0.95, state.kbCursor.y + step); moved = true; }
+
+          if (moved) {
+            e.preventDefault();
+            if (state.kbCursor.penDown) {
+              if (activeTabIndex === 0) {
+                drawP1Stroke(
+                  prevX * p1Canvas.width, prevY * p1Canvas.height,
+                  state.kbCursor.x * p1Canvas.width, state.kbCursor.y * p1Canvas.height,
+                  0.7
+                );
+              } else if (activeTabIndex === 2) {
+                paintP3Stroke(
+                  prevX * p3Canvas.width, prevY * p3Canvas.height,
+                  state.kbCursor.x * p3Canvas.width, state.kbCursor.y * p3Canvas.height,
+                  0.7
+                );
+              }
+            }
+          }
+        }
+      });
+
+      /* ---------------------------------------------------------------------
+       * 15. INITIALIZATION & URL QUERY PARAMETERS (FOR LANDING PAGE LINKING)
+       * -------------------------------------------------------------------*/
+      function initApp() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('return')) state.returnUrl = params.get('return');
+          if (params.get('theme') && themeConfigs[params.get('theme')]) state.theme = params.get('theme');
+          if (params.get('name')) {
+            state.studentName = params.get('name');
+            document.getElementById('student-name').value = state.studentName;
+          }
+          if (params.get('grade')) {
+            state.gradeLevel = params.get('grade');
+            document.getElementById('grade-level').value = state.gradeLevel;
+          }
+          if (params.get('level')) {
+            state.proficiencyLevel = params.get('level');
+            document.getElementById('proficiency-level').value = state.proficiencyLevel;
+          }
+        } catch (e) { /* Ignore URL parsing errors */ }
+
+        applyTheme(state.theme);
+        startThemeAnimation();
+        updateSaveButtonUI();
+        initPart2();
+        setupP1Canvas();
+        renderP1UI();
+        setupP3Canvas();
+        renderPart3UI();
+        renderBadgesAndSummary();
+      }
+
+      window.addEventListener('load', initApp);
+      if (document.readyState === 'complete') {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
